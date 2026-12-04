@@ -844,6 +844,24 @@
     #mission-tracker { width: 210px; }
     .toast-wrap { right: 16px; }
   }
+
+  /* Progression panels */
+  #progress-btn { margin-left: 2px; }
+  #progress-modal .modal { max-width: 760px; }
+  .progress-tabs { display:flex; gap:5px; border-bottom:1px solid var(--border); padding-bottom:8px; }
+  .progress-tab { flex:1; }
+  .progress-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; }
+  .progress-card { background:var(--bg-card); border:1px solid var(--border); padding:10px; display:flex; flex-direction:column; gap:6px; }
+  .progress-card.done { border-color:var(--indicator-ok); opacity:.72; }
+  .progress-card h3 { margin:0; font-size:12px; }
+  .progress-card p { margin:0; color:var(--text-secondary); font-size:11px; line-height:1.4; }
+  .progress-meta { color:var(--text-muted); font:10px var(--font-mono); }
+  .progress-card button { margin-top:auto; }
+  .stat-line { display:flex; justify-content:space-between; gap:12px; padding:7px 2px; border-bottom:1px solid var(--border); font-size:11px; }
+  .stat-line span:last-child { font-family:var(--font-mono); color:var(--text-primary); }
+  .progress-note { color:var(--text-secondary); font-size:11px; line-height:1.45; }
+  @media(max-width:600px) { #progress-modal .modal { max-height:92vh; } }
+
 </style>
 </head>
 <body>
@@ -924,6 +942,7 @@
       <svg id="icon-theme-moon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="display:none;"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z"/></svg>
     </button>
 
+    <button class="btn-solid" id="progress-btn" title="Research, contracts and statistics">PROGRESS</button>
     <button class="btn-solid" id="btn-saves">
       <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 2h8l2 2v8H2z"/><rect x="4" y="2" width="4" height="3"/><rect x="4" y="8" width="6" height="4"/></svg>
       <span>SAVES</span>
@@ -991,6 +1010,24 @@
       <div id="shop-cats"></div>
       <div id="shop-list"></div>
     </aside>
+  </div>
+</div>
+
+
+<div class="modal-backdrop" id="progress-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span>FACTORY PROGRESSION</span>
+      <button class="ctx-close" id="progress-close">x</button>
+    </div>
+    <div class="modal-body">
+      <div class="progress-tabs">
+        <button class="btn-solid progress-tab active" data-progress-tab="research">RESEARCH</button>
+        <button class="btn-solid progress-tab" data-progress-tab="contracts">CONTRACTS</button>
+        <button class="btn-solid progress-tab" data-progress-tab="stats">STATISTICS</button>
+      </div>
+      <div id="progress-content"></div>
+    </div>
   </div>
 </div>
 
@@ -1414,6 +1451,24 @@
     }
   ];
 
+
+  const RESEARCH = [
+    { id:'efficient_motors', name:'Efficient Motors', desc:'Production machines run 15% faster.', cost:90, level:2, effect:'producer' },
+    { id:'belt_dynamics', name:'Belt Dynamics', desc:'Conveyor belts move 25% faster.', cost:120, level:2, effect:'belt' },
+    { id:'precision_tools', name:'Precision Tooling', desc:'Processors craft 20% faster.', cost:180, level:3, effect:'processor' },
+    { id:'grid_management', name:'Grid Management', desc:'Power operating costs reduced by 30%.', cost:220, level:4, effect:'power' },
+    { id:'advanced_materials', name:'Advanced Materials', desc:'Selling manufactured items earns 15% more.', cost:350, level:5, effect:'value' },
+    { id:'automated_logistics', name:'Automated Logistics', desc:'Storage capacity doubled.', cost:500, level:6, effect:'storage' }
+  ];
+  const CONTRACTS = [
+    { id:'iron_delivery', name:'Iron Delivery', desc:'Sell 30 Iron Ore.', type:'sold', item:'iron_ore', target:30, money:75, xp:45 },
+    { id:'plate_order', name:'Plate Order', desc:'Produce 25 Iron Plates.', type:'produced', item:'iron_plate', target:25, money:110, xp:65 },
+    { id:'copper_supply', name:'Copper Supply', desc:'Sell 20 Copper Plates.', type:'sold', item:'copper_plate', target:20, money:160, xp:90 },
+    { id:'steel_contract', name:'Steel Contract', desc:'Produce 20 Steel Bars.', type:'produced', item:'steel_bar', target:20, money:260, xp:140 },
+    { id:'electronics_order', name:'Electronics Order', desc:'Produce 12 Circuit Boards.', type:'produced', item:'circuit', target:12, money:420, xp:220 },
+    { id:'engine_export', name:'Engine Export', desc:'Sell 8 Engine Units.', type:'sold', item:'engine_unit', target:8, money:650, xp:300 }
+  ];
+
   // =========================================================================
   // 2. GEOMETRY & PORT HELPERS
   // =========================================================================
@@ -1506,6 +1561,17 @@
     };
   }
 
+  function normalizeState() {
+    if (!state.research) state.research = [];
+    if (!Array.isArray(state.research)) state.research = [];
+    if (state.activeContract === undefined) state.activeContract = null;
+    if (state.completedContracts === undefined) state.completedContracts = 0;
+    if (!state.completedContractIds) state.completedContractIds = [];
+    if (!state.stats) state.stats = { produced:{}, sold:{}, itemsPerSec:0, incomePerSec:0, expensePerSec:0 };
+    if (!state.stats.produced) state.stats.produced = {};
+    if (!state.stats.sold) state.stats.sold = {};
+  }
+
   let metricWindow = { income: 0, expense: 0, timer: 0 };
 
   // =========================================================================
@@ -1531,7 +1597,7 @@
     }
 
     const eff = demand <= capacity ? 1.0 : Math.max(0.1, capacity / demand);
-    const opCostPerSec = demand * 0.0005;
+    const opCostPerSec = demand * 0.0005 * (state.research.includes('grid_management') ? 0.7 : 1);
     return { capacity, demand, eff, opCostPerSec };
   }
 
@@ -1598,7 +1664,7 @@
 
   function recordSold(itemId, count, b) {
     state.stats.sold[itemId] = (state.stats.sold[itemId] || 0) + count;
-    const rev = ITEMS[itemId].value * count;
+    const rev = ITEMS[itemId].value * count * (state.research.includes('advanced_materials') ? 1.15 : 1);
     state.totalRevenue = Math.round((state.totalRevenue + rev) * 10000) / 10000;
     addMoney(rev);
     metricWindow.income += rev;
@@ -1710,19 +1776,19 @@
 
   function getProducerInterval(b) {
     const def = BUILDINGS[b.type];
-    return def.interval / (1 + 0.35 * (b.level - 1));
+    return def.interval / (1 + 0.35 * (b.level - 1)) * (state.research.includes('efficient_motors') ? 0.85 : 1);
   }
 
   function getProcessorSpeedMult(b) {
-    return 1 + 0.35 * (b.level - 1);
+    return (1 + 0.35 * (b.level - 1)) * (state.research.includes('precision_tools') ? 1.2 : 1);
   }
 
   function getBeltSpeed(belt) {
-    return BUILDINGS.belt.speed * (1 + 0.4 * ((belt.level || 1) - 1));
+    return BUILDINGS.belt.speed * (1 + 0.4 * ((belt.level || 1) - 1)) * (state.research.includes('belt_dynamics') ? 1.25 : 1);
   }
 
   function getStorageCapacity(b) {
-    return BUILDINGS.storage.capacity * Math.pow(2, b.level - 1);
+    return BUILDINGS.storage.capacity * Math.pow(2, b.level - 1) * (state.research.includes('automated_logistics') ? 2 : 1);
   }
 
   function getBeltItemCount(tx, ty) {
@@ -1980,6 +2046,62 @@
 
     checkMissions();
   }
+
+
+  function hasResearch(id) { return state.research.includes(id); }
+  function contractProgress(c) {
+    if (!c) return 0;
+    const source = c.type === 'sold' ? state.stats.sold : state.stats.produced;
+    return source[c.item] || 0;
+  }
+  function openProgress(tab = 'research') {
+    document.getElementById('progress-modal').classList.add('open');
+    renderProgress(tab);
+  }
+  function renderProgress(tab = 'research') {
+    document.querySelectorAll('[data-progress-tab]').forEach(b => b.classList.toggle('active', b.dataset.progressTab === tab));
+    const host = document.getElementById('progress-content');
+    if (tab === 'research') {
+      host.innerHTML = '<div class="progress-note">Invest money in permanent factory technologies. Research is saved with this factory.</div><div class="progress-grid">' +
+        RESEARCH.map(r => {
+          const done = hasResearch(r.id), locked = state.mode === 'normal' && state.level < r.level;
+          return `<div class="progress-card ${done ? 'done' : ''}"><h3>${done ? '✓ ' : ''}${r.name}</h3><p>${r.desc}</p><div class="progress-meta">LEVEL ${r.level} · $${r.cost}</div><button class="btn-solid" data-research="${r.id}" ${done || locked || (!(state.mode === 'sandbox' && state.sandboxFree) && state.money < r.cost) ? 'disabled' : ''}>${done ? 'COMPLETED' : locked ? 'LOCKED' : 'RESEARCH'}</button></div>`;
+        }).join('') + '</div>';
+      host.querySelectorAll('[data-research]').forEach(btn => btn.onclick = () => {
+        const r = RESEARCH.find(x => x.id === btn.dataset.research);
+        if (!r || hasResearch(r.id) || (state.mode === 'normal' && state.level < r.level)) return;
+        if (!spendMoney(r.cost)) { showToast('Insufficient funds', 'err'); return; }
+        state.research.push(r.id); SFX.upgrade(); showToast(`${r.name} researched`); renderShop(); renderProgress('research'); updateHUD();
+      });
+    } else if (tab === 'contracts') {
+      const c = CONTRACTS.find(x => x.id === state.activeContract);
+      if (!c) {
+        host.innerHTML = `<div class="progress-note">Accept one delivery contract at a time. Progress is counted from your lifetime production and sales statistics.</div><div class="progress-grid">${CONTRACTS.filter(x => !state.completedContractIds?.includes(x.id)).map(x => `<div class="progress-card"><h3>${x.name}</h3><p>${x.desc}</p><div class="progress-meta">REWARD · $${x.money} · ${x.xp} XP</div><button class="btn-solid" data-contract="${x.id}">ACCEPT CONTRACT</button></div>`).join('') || '<p class="progress-note">All available contracts completed.</p>'}</div>`;
+        host.querySelectorAll('[data-contract]').forEach(btn => btn.onclick = () => { state.activeContract = btn.dataset.contract; renderProgress('contracts'); });
+      } else {
+        const progress = Math.min(c.target, contractProgress(c));
+        const done = progress >= c.target;
+        host.innerHTML = `<div class="progress-card"><h3>${c.name}</h3><p>${c.desc}</p><div class="stat-line"><span>Progress</span><span>${progress} / ${c.target}</span></div><div class="mission-bar"><div class="mission-bar-fill" style="width:${progress/c.target*100}%"></div></div><div class="progress-meta">REWARD · $${c.money} · ${c.xp} XP</div><button class="btn-solid" id="contract-claim" ${done ? '' : 'disabled'}>${done ? 'CLAIM REWARD' : 'IN PROGRESS'}</button><button class="btn-solid" id="contract-cancel">ABANDON CONTRACT</button></div>`;
+        document.getElementById('contract-claim').onclick = () => { if (!done) return; addMoney(c.money); addXp(c.xp); state.completedContractIds = state.completedContractIds || []; state.completedContractIds.push(c.id); state.completedContracts = (state.completedContracts || 0) + 1; state.activeContract = null; SFX.levelUp(); renderProgress('contracts'); };
+        document.getElementById('contract-cancel').onclick = () => { state.activeContract = null; renderProgress('contracts'); };
+      }
+    } else {
+      const produced = Object.entries(state.stats.produced).sort((a,b)=>b[1]-a[1]);
+      const sold = Object.entries(state.stats.sold).sort((a,b)=>b[1]-a[1]);
+      const itemName = id => ITEMS[id]?.name || id;
+      host.innerHTML = `<div class="progress-grid">
+        <div class="progress-card"><h3>Factory overview</h3><div class="stat-line"><span>Lifetime revenue</span><span>$${state.totalRevenue.toFixed(2)}</span></div><div class="stat-line"><span>Current balance</span><span>$${state.money.toFixed(2)}</span></div><div class="stat-line"><span>Level</span><span>${state.level}</span></div><div class="stat-line"><span>Buildings</span><span>${Object.keys(state.buildings).length}</span></div><div class="stat-line"><span>Belts</span><span>${Object.keys(state.belts).length}</span></div><div class="stat-line"><span>Completed contracts</span><span>${state.completedContracts || 0}</span></div></div>
+        <div class="progress-card"><h3>Economy</h3><div class="stat-line"><span>Income / sec</span><span>$${(state.stats.incomePerSec||0).toFixed(3)}</span></div><div class="stat-line"><span>Costs / sec</span><span>$${(state.stats.expensePerSec||0).toFixed(3)}</span></div><div class="stat-line"><span>Net / sec</span><span>$${((state.stats.incomePerSec||0)-(state.stats.expensePerSec||0)).toFixed(3)}</span></div><div class="stat-line"><span>Research completed</span><span>${state.research.length}/${RESEARCH.length}</span></div></div>
+        <div class="progress-card"><h3>Most produced</h3>${produced.slice(0,8).map(([id,n])=>`<div class="stat-line"><span>${itemName(id)}</span><span>${n}</span></div>`).join('') || '<p class="progress-note">No production recorded yet.</p>'}</div>
+        <div class="progress-card"><h3>Most sold</h3>${sold.slice(0,8).map(([id,n])=>`<div class="stat-line"><span>${itemName(id)}</span><span>${n}</span></div>`).join('') || '<p class="progress-note">No sales recorded yet.</p>'}</div>
+      </div>`;
+    }
+  }
+
+  document.getElementById('progress-btn').onclick = () => openProgress('research');
+  document.getElementById('progress-close').onclick = () => document.getElementById('progress-modal').classList.remove('open');
+  document.querySelectorAll('[data-progress-tab]').forEach(b => b.onclick = () => renderProgress(b.dataset.progressTab));
+  document.getElementById('progress-modal').addEventListener('click', e => { if (e.target.id === 'progress-modal') e.currentTarget.classList.remove('open'); });
 
   function getMissionProgress(m) {
     if (m.type === 'sold_item') return state.stats.sold[m.item] || 0;
@@ -3840,6 +3962,7 @@
     const raw = localStorage.getItem(SAVE_DATA_PREFIX + slotId);
     if (!raw) return false;
     state = JSON.parse(raw);
+    normalizeState();
     for (const id in state.buildings) {
       const b = state.buildings[id];
       if (b.bufferItem && !b.buffer) b.buffer = [b.bufferItem];
@@ -3992,6 +4115,7 @@
         if (!data.buildings || !data.belts) throw new Error('Invalid save');
         data.slotId = 'slot_' + Date.now();
         state = data;
+        normalizeState();
         saveCurrentGame(true);
         syncSpeedButtons(); renderShop(); updateMissionUI(); updateHUD(); renderSavesModal();
         SFX.place();
@@ -4047,6 +4171,8 @@
       uiAccum = 0;
       updateHUD();
       updateMissionUI();
+      if (document.getElementById('progress-modal').classList.contains('open') &&
+          document.querySelector('[data-progress-tab].active')?.dataset.progressTab === 'contracts') renderProgress('contracts');
       renderMinimap();
       if (selectedTarget) {
         const pop = document.getElementById('context-popup');
