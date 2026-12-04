@@ -55,9 +55,15 @@
 ## Kamerachat
 <https://ilikeducks42.github.io/alles/kamerachat.html>
 
-*Chat zwischen Geräten nur über die Kamera*
+*Chat zwischen Geräten nur über die Kamera.*
 
 ## KI-Studio
 <https://ilikeducks42.github.io/alles/KI-Studio.html>
 
-*Erstelle und exportiere eigene Machine Learning modelle*
+*Erstelle und exportiere eigene Machine Learning modelle.*
+
+## Schriftart
+<https://ilikeducks42.github.io/alles/Schriftart.html>
+
+*Erstelle und exportiere deine eigenen Schriftarten.*
+
