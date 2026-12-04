@@ -1,0 +1,4090 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>2D Logistics &amp; Factory Simulator</title>
+<style>
+  :root, [data-theme="dark"] {
+    --bg-canvas: #0a0a0a;
+    --bg-panel: #121212;
+    --bg-card: #1a1a1a;
+    --bg-card-hover: #242424;
+    --bg-elevated: #202020;
+    --border: #2e2e2e;
+    --border-bright: #525252;
+    --text-primary: #f2f2f2;
+    --text-secondary: #a0a0a0;
+    --text-muted: #666666;
+    --accent: #ffffff;
+    --accent-inv: #0a0a0a;
+    --indicator-err: #e05252;
+    --indicator-ok: #e8e8e8;
+    --shadow-panel: rgba(0, 0, 0, 0.7);
+    --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  [data-theme="light"] {
+    --bg-canvas: #f2f2f2;
+    --bg-panel: #ffffff;
+    --bg-card: #f7f7f7;
+    --bg-card-hover: #ebebeb;
+    --bg-elevated: #efefef;
+    --border: #d4d4d4;
+    --border-bright: #8c8c8c;
+    --text-primary: #111111;
+    --text-secondary: #555555;
+    --text-muted: #8a8a8a;
+    --accent: #111111;
+    --accent-inv: #ffffff;
+    --indicator-err: #d63838;
+    --indicator-ok: #111111;
+    --shadow-panel: rgba(0, 0, 0, 0.14);
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* TOP BAR */
+  #topbar {
+    height: 46px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 12px;
+    z-index: 30;
+    flex-shrink: 0;
+    overflow-x: auto;
+  }
+
+  .mode-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .divider {
+    width: 1px;
+    height: 22px;
+    background: var(--border);
+    flex-shrink: 0;
+  }
+
+  .hud-stat {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 72px;
+    white-space: nowrap;
+  }
+
+  .hud-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  .hud-value {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .hud-sub {
+    font-size: 10px;
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+
+  .hud-sub.warn { color: var(--indicator-err); font-weight: 600; }
+
+  .xp-bar-wrap {
+    width: 88px;
+    height: 4px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    margin-top: 2px;
+    overflow: hidden;
+  }
+
+  .xp-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+
+  .btn-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    padding: 2px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 7px;
+    cursor: pointer;
+    transition: all 0.12s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    white-space: nowrap;
+    height: 26px;
+  }
+
+  .btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-card);
+  }
+
+  .btn.active {
+    background: var(--accent);
+    color: var(--accent-inv);
+    border-color: var(--accent);
+  }
+
+  .btn.danger.active {
+    background: var(--indicator-err);
+    color: #ffffff;
+    border-color: var(--indicator-err);
+  }
+
+  .btn.danger:hover:not(.active) {
+    color: var(--indicator-err);
+    border-color: var(--indicator-err);
+  }
+
+  .btn-solid {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 5px 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: background-color 0.12s, border-color 0.12s, transform 0.08s;
+  }
+
+  .btn-solid:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-bright);
+  }
+
+  .btn-solid:active {
+    transform: scale(0.97);
+  }
+
+  .btn-solid:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  .icon-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background-color 0.12s, border-color 0.12s, transform 0.08s;
+  }
+
+  .icon-btn:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-bright);
+  }
+
+  .icon-btn:active {
+    transform: scale(0.94);
+  }
+
+  .spacer { flex: 1; }
+
+  /* MAIN WORKSPACE */
+  #workspace {
+    flex: 1;
+    display: flex;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #canvas-container {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg-canvas);
+    touch-action: none;
+  }
+
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  /* MINIMAP */
+  #minimap-wrap {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    width: 158px;
+    height: 158px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-bright);
+    box-shadow: 0 6px 20px var(--shadow-panel);
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #minimap-header {
+    height: 22px;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px 0 6px;
+    letter-spacing: 0.08em;
+  }
+
+  #btn-recenter {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-primary);
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  #btn-recenter:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-bright);
+  }
+
+  #minimapCanvas {
+    width: 100%;
+    flex: 1;
+    display: block;
+    cursor: pointer;
+  }
+
+  /* MISSION TRACKER */
+  #mission-tracker {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    width: 260px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-bright);
+    box-shadow: 0 6px 20px var(--shadow-panel);
+    z-index: 15;
+  }
+
+  #mission-header {
+    padding: 7px 10px;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  #mission-body {
+    padding: 9px 10px;
+  }
+
+  #mission-body.collapsed {
+    display: none;
+  }
+
+  .mission-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .mission-desc {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+    line-height: 1.35;
+  }
+
+  .mission-progress-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+
+  .mission-bar {
+    height: 5px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    margin-bottom: 7px;
+  }
+
+  .mission-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.2s;
+  }
+
+  .mission-reward {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-primary);
+  }
+
+  /* BUILD TOOL HINT */
+  #build-hint {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-panel);
+    border: 1px solid var(--border-bright);
+    padding: 6px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-primary);
+    display: none;
+    align-items: center;
+    gap: 10px;
+    z-index: 16;
+    pointer-events: none;
+    box-shadow: 0 4px 16px var(--shadow-panel);
+  }
+
+  /* ERROR HOVER POPUP */
+  #error-tooltip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 40;
+    display: none;
+    background: var(--bg-panel);
+    border: 1px solid var(--indicator-err);
+    border-left: 3px solid var(--indicator-err);
+    padding: 6px 9px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-primary);
+    box-shadow: 0 6px 18px var(--shadow-panel);
+    max-width: 240px;
+  }
+
+  #error-tooltip .err-title {
+    color: var(--indicator-err);
+    font-weight: 700;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 2px;
+  }
+
+  /* CONTEXT POPUP */
+  #context-popup {
+    position: absolute;
+    width: 268px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-bright);
+    box-shadow: 0 10px 30px var(--shadow-panel);
+    z-index: 25;
+    display: none;
+    flex-direction: column;
+  }
+
+  .ctx-header {
+    padding: 8px 10px;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .ctx-title {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .ctx-close {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    padding: 0 4px;
+  }
+
+  .ctx-close:hover { color: var(--text-primary); }
+
+  .ctx-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ctx-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .ctx-val {
+    font-family: var(--font-mono);
+    color: var(--text-primary);
+  }
+
+  .ctx-select {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 6px;
+    width: 100%;
+  }
+
+  .ctx-upgrade-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ctx-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .ctx-actions .btn-solid {
+    flex: 1;
+    text-align: center;
+  }
+
+  /* RIGHT SHOP SIDEBAR */
+  #shop-sidebar {
+    width: 280px;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    flex-shrink: 0;
+    transition: width 0.2s ease;
+  }
+
+  #shop-sidebar.collapsed {
+    width: 0;
+    border-left: none;
+    overflow: hidden;
+  }
+
+  #shop-toggle-btn {
+    position: absolute;
+    right: 280px;
+    top: 12px;
+    z-index: 22;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-right: none;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 6px 8px;
+    cursor: pointer;
+    transition: right 0.2s ease;
+  }
+
+  #shop-toggle-btn.collapsed {
+    right: 0;
+  }
+
+  #shop-cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-canvas);
+  }
+
+  .cat-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 4px 7px;
+    cursor: pointer;
+    flex-grow: 1;
+    text-align: center;
+  }
+
+  .cat-btn:hover { color: var(--text-primary); }
+  .cat-btn.active {
+    background: var(--accent);
+    color: var(--accent-inv);
+    border-color: var(--accent);
+  }
+
+  #shop-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .shop-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 8px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    cursor: grab;
+    transition: border-color 0.12s, background 0.12s, transform 0.1s;
+  }
+
+  .shop-item:hover:not(.locked) {
+    background: var(--bg-card-hover);
+    border-color: var(--border-bright);
+  }
+
+  .shop-item.selected {
+    border-color: var(--accent);
+    background: var(--bg-elevated);
+  }
+
+  .shop-item.locked {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .shop-icon {
+    width: 38px;
+    height: 38px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .shop-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .shop-name-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px;
+    margin-bottom: 2px;
+  }
+
+  .shop-name {
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .shop-price {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-primary);
+    flex-shrink: 0;
+  }
+
+  .shop-price.too-expensive {
+    color: var(--indicator-err);
+  }
+
+  .shop-desc {
+    font-size: 10px;
+    color: var(--text-secondary);
+    line-height: 1.3;
+  }
+
+  .shop-meta {
+    margin-top: 3px;
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* MODALS */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    z-index: 50;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 540px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-bright);
+    box-shadow: 0 20px 50px var(--shadow-panel);
+    display: flex;
+    flex-direction: column;
+    max-height: 85vh;
+  }
+
+  .modal-header {
+    padding: 12px 14px;
+    background: var(--bg-elevated);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .modal-body {
+    padding: 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .save-slot {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .save-slot.current {
+    border-color: var(--accent);
+  }
+
+  .save-meta {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-secondary);
+    margin-top: 3px;
+  }
+
+  .save-actions {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .input-text {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 6px 8px;
+    flex: 1;
+  }
+
+  .toast-wrap {
+    position: fixed;
+    bottom: 20px;
+    right: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 45;
+    pointer-events: none;
+  }
+
+  .toast {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-bright);
+    border-left: 3px solid var(--accent);
+    padding: 8px 12px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-primary);
+    box-shadow: 0 4px 14px var(--shadow-panel);
+    animation: toastIn 0.18s ease-out;
+  }
+
+  .toast.err { border-left-color: var(--indicator-err); }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  #drag-ghost {
+    position: fixed;
+    pointer-events: none;
+    z-index: 60;
+    display: none;
+    padding: 4px 8px;
+    background: var(--bg-panel);
+    border: 1px solid var(--accent);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-primary);
+    transform: translate(-50%, -130%);
+  }
+
+  @media (max-width: 768px) {
+    #shop-sidebar { width: 230px; }
+    #shop-toggle-btn { right: 230px; }
+    #minimap-wrap { width: 110px; height: 110px; }
+    #mission-tracker { width: 210px; }
+    .toast-wrap { right: 16px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- TOP HUD -->
+  <header id="topbar">
+    <span id="hud-mode" class="mode-badge">NORMAL</span>
+
+    <div class="divider"></div>
+
+    <div class="hud-stat">
+      <span class="hud-label">FUNDS</span>
+      <span class="hud-value">
+        <span id="hud-money">$120.00</span>
+        <span id="hud-income" class="hud-sub">+$0.00/s</span>
+      </span>
+    </div>
+
+    <div class="hud-stat">
+      <span class="hud-label">LEVEL <span id="hud-level">1</span></span>
+      <div class="xp-bar-wrap"><div id="hud-xp-fill" class="xp-bar-fill"></div></div>
+    </div>
+
+    <div class="hud-stat">
+      <span class="hud-label">POWER GRID</span>
+      <span class="hud-value">
+        <span id="hud-power">0 / 50 kW</span>
+        <span id="hud-power-eff" class="hud-sub">100%</span>
+      </span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="btn-group" id="speed-controls">
+      <button class="btn" data-speed="0" title="Pause [P]">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><rect x="2" y="2" width="3" height="8"/><rect x="7" y="2" width="3" height="8"/></svg>
+      </button>
+      <button class="btn active" data-speed="1" title="Normal Speed">
+        <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><polygon points="2,2 10,6 2,10"/></svg>
+        <span>1x</span>
+      </button>
+      <button class="btn" data-speed="2" title="Fast">
+        <svg width="12" height="10" viewBox="0 0 14 12" fill="currentColor"><polygon points="1,2 7,6 1,10"/><polygon points="7,2 13,6 7,10"/></svg>
+        <span>2x</span>
+      </button>
+      <button class="btn" data-speed="4" title="Turbo">
+        <svg width="12" height="10" viewBox="0 0 14 12" fill="currentColor"><polygon points="1,2 7,6 1,10"/><polygon points="7,2 13,6 7,10"/></svg>
+        <span>4x</span>
+      </button>
+    </div>
+
+    <div class="btn-group" id="tool-controls">
+      <button class="btn active" id="tool-select" title="Select / Hold & Drag to Move [Esc]">
+        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2l4 10 2-4 4-2z"/></svg>
+        <span>SELECT</span>
+      </button>
+      <button class="btn danger" id="tool-demolish" title="Demolish (100% Refund) [X]">
+        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h10M5 4V2h4v2M4 4l1 8h4l1-8"/></svg>
+        <span>SELL</span>
+      </button>
+      <button class="btn" id="btn-rotate" title="Rotate [R]">
+        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11 5A4.5 4.5 0 1 0 11.5 9"/><polyline points="11,2 11,5 8,5"/></svg>
+      </button>
+      <button class="btn" id="btn-flip" title="Mirror [F]">
+        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="7" y1="2" x2="7" y2="12" stroke-dasharray="2 1"/><polygon points="2,4 5,7 2,10" fill="currentColor" stroke="none"/><polygon points="12,4 9,7 12,10" fill="none"/></svg>
+      </button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <button class="icon-btn" id="btn-sound" title="Toggle Sound">
+      <svg id="icon-sound-on" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="2,6 6,6 10,3 10,13 6,10 2,10" fill="currentColor" stroke="none"/><path d="M12.5 5.5a4 4 0 0 1 0 5"/></svg>
+      <svg id="icon-sound-off" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="display:none;"><polygon points="2,6 6,6 10,3 10,13 6,10 2,10" fill="currentColor" stroke="none"/><line x1="12" y1="6" x2="15" y2="10"/><line x1="15" y1="6" x2="12" y2="10"/></svg>
+    </button>
+
+    <button class="icon-btn" id="btn-theme" title="Toggle Light / Dark Mode">
+      <svg id="icon-theme-sun" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.5 1.5M11.5 11.5L13 13M13 3l-1.5 1.5M4.5 11.5L3 13"/></svg>
+      <svg id="icon-theme-moon" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="display:none;"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z"/></svg>
+    </button>
+
+    <button class="btn-solid" id="btn-saves">
+      <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 2h8l2 2v8H2z"/><rect x="4" y="2" width="4" height="3"/><rect x="4" y="8" width="6" height="4"/></svg>
+      <span>SAVES</span>
+    </button>
+  </header>
+
+  <!-- WORKSPACE -->
+  <div id="workspace">
+    <div id="canvas-container">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- MISSION TRACKER -->
+      <div id="mission-tracker">
+        <div id="mission-header">
+          <span>OBJECTIVE</span>
+          <span id="mission-toggle-icon">[-]</span>
+        </div>
+        <div id="mission-body">
+          <div class="mission-title" id="mission-title">-</div>
+          <div class="mission-desc" id="mission-desc">-</div>
+          <div class="mission-progress-row">
+            <span id="mission-prog-text">0 / 0</span>
+            <span id="mission-reward" class="mission-reward">+$0 | +0 XP</span>
+          </div>
+          <div class="mission-bar"><div id="mission-bar-fill" class="mission-bar-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- MINIMAP -->
+      <div id="minimap-wrap">
+        <div id="minimap-header">
+          <span>RADAR</span>
+          <span id="hud-coords">0, 0</span>
+          <button id="btn-recenter" title="Recenter Camera">
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="7" cy="7" r="4"/>
+              <line x1="7" y1="1" x2="7" y2="3"/>
+              <line x1="7" y1="11" x2="7" y2="13"/>
+              <line x1="1" y1="7" x2="3" y2="7"/>
+              <line x1="11" y1="7" x2="13" y2="7"/>
+              <circle cx="7" cy="7" r="1" fill="currentColor"/>
+            </svg>
+          </button>
+        </div>
+        <canvas id="minimapCanvas" width="156" height="134"></canvas>
+      </div>
+
+      <!-- BUILD HINT -->
+      <div id="build-hint"></div>
+
+      <!-- CONTEXT POPUP -->
+      <div id="context-popup">
+        <div class="ctx-header">
+          <span class="ctx-title" id="ctx-title">Machine</span>
+          <button class="ctx-close" id="ctx-close">x</button>
+        </div>
+        <div class="ctx-body" id="ctx-body"></div>
+      </div>
+    </div>
+
+    <button id="shop-toggle-btn" title="Toggle Shop">&gt;</button>
+
+    <!-- SHOP SIDEBAR -->
+    <aside id="shop-sidebar">
+      <div id="shop-cats"></div>
+      <div id="shop-list"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- SAVES & MODES MODAL -->
+<div class="modal-backdrop" id="saves-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span>SAVE SLOTS &amp; GAME MODES</span>
+      <button class="ctx-close" id="saves-close">x</button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <input type="text" id="new-save-name" class="input-text" placeholder="Factory Name..." value="Sector Alpha">
+        <button class="btn-solid" id="btn-new-normal">New Normal</button>
+        <button class="btn-solid" id="btn-new-sandbox">New Sandbox</button>
+      </div>
+      <label style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-secondary); cursor:pointer;">
+        <input type="checkbox" id="chk-sandbox-free" checked>
+        Sandbox: Unlimited Funds (uncheck for normal economy)
+      </label>
+      <div class="divider" style="width:100%; height:1px;"></div>
+      <div id="save-slots-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div class="divider" style="width:100%; height:1px;"></div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="btn-solid" id="btn-import-json">Import JSON</button>
+        <input type="file" id="import-file-input" accept=".json" style="display:none;">
+        <span style="font-size:11px; color:var(--text-muted);">Local browser storage &amp; JSON export</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="error-tooltip">
+  <div class="err-title">ISSUE DETECTED</div>
+  <div id="err-msg"></div>
+</div>
+<div id="drag-ghost"></div>
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 0. AUDIO SYNTHESIZER (Poppy Web Audio SFX) & THEME
+  // =========================================================================
+
+  let audioCtx = null;
+  let soundEnabled = localStorage.getItem('gridworks_sound') !== '0';
+  let lastSellSoundAt = 0;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playPop(freqStart, freqEnd, dur = 0.08, type = 'sine', gainVal = 0.14) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + dur);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(gainVal, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.01);
+  }
+
+  const SFX = {
+    place() {
+      playPop(220, 480, 0.075, 'triangle', 0.16);
+      setTimeout(() => playPop(520, 740, 0.05, 'sine', 0.08), 20);
+    },
+    belt() {
+      playPop(340, 520, 0.04, 'sine', 0.09);
+    },
+    pickup() {
+      playPop(300, 440, 0.05, 'sine', 0.11);
+    },
+    drop() {
+      playPop(420, 260, 0.07, 'triangle', 0.14);
+    },
+    demolish() {
+      playPop(280, 110, 0.09, 'triangle', 0.14);
+    },
+    upgrade() {
+      playPop(440, 660, 0.07, 'triangle', 0.12);
+      setTimeout(() => playPop(660, 990, 0.09, 'sine', 0.13), 55);
+    },
+    click() {
+      playPop(520, 620, 0.03, 'sine', 0.07);
+    },
+    error() {
+      playPop(170, 120, 0.11, 'sawtooth', 0.08);
+    },
+    sell() {
+      const now = performance.now();
+      if (now - lastSellSoundAt < 180) return;
+      lastSellSoundAt = now;
+      playPop(780, 1080, 0.045, 'sine', 0.05);
+    },
+    levelUp() {
+      playPop(440, 554, 0.08, 'triangle', 0.14);
+      setTimeout(() => playPop(554, 659, 0.08, 'triangle', 0.14), 70);
+      setTimeout(() => playPop(659, 880, 0.14, 'sine', 0.16), 140);
+    }
+  };
+
+  function syncSoundIcon() {
+    document.getElementById('icon-sound-on').style.display = soundEnabled ? 'block' : 'none';
+    document.getElementById('icon-sound-off').style.display = soundEnabled ? 'none' : 'block';
+  }
+
+  document.getElementById('btn-sound').onclick = () => {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem('gridworks_sound', soundEnabled ? '1' : '0');
+    syncSoundIcon();
+    if (soundEnabled) SFX.click();
+  };
+  syncSoundIcon();
+
+  // Theme (Dark / Light Monochrome)
+  let currentTheme = localStorage.getItem('gridworks_theme') || 'dark';
+  function applyTheme(theme) {
+    currentTheme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('gridworks_theme', theme);
+    document.getElementById('icon-theme-sun').style.display = theme === 'dark' ? 'block' : 'none';
+    document.getElementById('icon-theme-moon').style.display = theme === 'light' ? 'block' : 'none';
+  }
+  document.getElementById('btn-theme').onclick = () => {
+    applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+    SFX.click();
+  };
+  applyTheme(currentTheme);
+
+  // =========================================================================
+  // 1. DATA & CONFIGURATION (Strict Monochrome Items & Buildings)
+  // =========================================================================
+
+  const TILE_SIZE = 44;
+  const DIRS = [
+    { dx: 1, dy: 0, name: 'E' },  // 0: Right
+    { dx: 0, dy: 1, name: 'S' },  // 1: Down
+    { dx: -1, dy: 0, name: 'W' }, // 2: Left
+    { dx: 0, dy: -1, name: 'N' }  // 3: Up
+  ];
+
+  const ITEMS = {
+    iron_ore:      { id: 'iron_ore',      name: 'Iron Ore',       value: 0.05, shade: 0.65, shape: 'ore' },
+    copper_ore:    { id: 'copper_ore',    name: 'Copper Ore',     value: 0.06, shade: 0.55, shape: 'ore' },
+    coal:          { id: 'coal',          name: 'Coal',           value: 0.04, shade: 0.28, shape: 'chunk' },
+    stone:         { id: 'stone',         name: 'Stone',          value: 0.04, shade: 0.48, shape: 'chunk' },
+    water:         { id: 'water',         name: 'Water Cell',     value: 0.02, shade: 0.80, shape: 'drop' },
+    crude_oil:     { id: 'crude_oil',     name: 'Crude Oil',      value: 0.12, shade: 0.22, shape: 'barrel' },
+
+    iron_plate:    { id: 'iron_plate',    name: 'Iron Plate',     value: 0.20, shade: 0.85, shape: 'plate' },
+    copper_plate:  { id: 'copper_plate',  name: 'Copper Plate',   value: 0.24, shade: 0.72, shape: 'plate' },
+    steel_bar:     { id: 'steel_bar',     name: 'Steel Bar',      value: 0.75, shade: 0.94, shape: 'bar' },
+    silicon:       { id: 'silicon',       name: 'Silicon Wafer',  value: 0.40, shade: 0.60, shape: 'wafer' },
+    plastic:       { id: 'plastic',       name: 'Plastic',        value: 0.80, shade: 0.90, shape: 'plate' },
+
+    iron_gear:     { id: 'iron_gear',     name: 'Iron Gear',      value: 0.55, shade: 0.78, shape: 'gear' },
+    copper_wire:   { id: 'copper_wire',   name: 'Copper Wire',    value: 0.22, shade: 0.68, shape: 'wire' },
+    circuit:       { id: 'circuit',       name: 'Circuit Board',  value: 2.40, shade: 0.88, shape: 'chip' },
+    engine_unit:   { id: 'engine_unit',   name: 'Engine Unit',    value: 4.20, shade: 0.76, shape: 'engine' },
+    processor:     { id: 'processor',     name: 'Microprocessor', value: 8.50, shade: 0.92, shape: 'chip' },
+    robotics_core: { id: 'robotics_core', name: 'Robotics Core',  value: 28.00, shade: 1.00, shape: 'core' }
+  };
+
+  const RECIPES = {
+    smelt_iron:   { id: 'smelt_iron',   machine: 'smelter',    name: 'Iron Plate',    inputs: { iron_ore: 2 }, outputs: { iron_plate: 1 }, time: 2.0, level: 1 },
+    smelt_copper: { id: 'smelt_copper', machine: 'smelter',    name: 'Copper Plate',  inputs: { copper_ore: 2 }, outputs: { copper_plate: 1 }, time: 2.0, level: 2 },
+    smelt_steel:  { id: 'smelt_steel',  machine: 'smelter',    name: 'Steel Bar',     inputs: { iron_plate: 2, coal: 1 }, outputs: { steel_bar: 1 }, time: 3.0, level: 3 },
+    smelt_silicon:{ id: 'smelt_silicon',machine: 'smelter',    name: 'Silicon Wafer', inputs: { stone: 2, coal: 1 }, outputs: { silicon: 1 }, time: 2.5, level: 3 },
+
+    make_gear:    { id: 'make_gear',    machine: 'fabricator', name: 'Iron Gear',     inputs: { iron_plate: 2 }, outputs: { iron_gear: 1 }, time: 1.5, level: 2 },
+    make_wire:    { id: 'make_wire',    machine: 'fabricator', name: 'Copper Wire',   inputs: { copper_plate: 1 }, outputs: { copper_wire: 2 }, time: 1.5, level: 2 },
+
+    make_plastic: { id: 'make_plastic', machine: 'refinery',   name: 'Plastic',       inputs: { crude_oil: 2, water: 1 }, outputs: { plastic: 1 }, time: 3.0, level: 4 },
+
+    make_circuit: { id: 'make_circuit', machine: 'assembler',  name: 'Circuit Board', inputs: { silicon: 1, copper_wire: 2, plastic: 1 }, outputs: { circuit: 1 }, time: 3.5, level: 5 },
+    make_engine:  { id: 'make_engine',  machine: 'assembler',  name: 'Engine Unit',   inputs: { steel_bar: 2, iron_gear: 2, crude_oil: 1 }, outputs: { engine_unit: 1 }, time: 4.0, level: 5 },
+
+    make_proc:    { id: 'make_proc',    machine: 'quantum_fab',name: 'Microprocessor',inputs: { circuit: 2, silicon: 2, water: 1 }, outputs: { processor: 1 }, time: 5.0, level: 6 },
+    make_core:    { id: 'make_core',    machine: 'quantum_fab',name: 'Robotics Core', inputs: { engine_unit: 1, processor: 2, steel_bar: 2 }, outputs: { robotics_core: 1 }, time: 6.0, level: 7 }
+  };
+
+  const CATEGORIES = [
+    { id: 'producers',  label: 'Producers' },
+    { id: 'processors', label: 'Processors' },
+    { id: 'logistics',  label: 'Logistics' },
+    { id: 'storage',    label: 'Storage' },
+    { id: 'sales',      label: 'Sales' },
+    { id: 'power',      label: 'Power & Res' },
+    { id: 'advanced',   label: 'Advanced' }
+  ];
+
+  const BUILDINGS = {
+    iron_miner: {
+      id: 'iron_miner', name: 'Iron Extractor', cat: 'producers', kind: 'producer',
+      w: 2, h: 2, cost: 15, level: 1, power: 8, interval: 1.8, produces: 'iron_ore',
+      desc: 'Extracts Iron Ore every 1.8s.',
+      ports: [{ lx: 1, ly: 0, dir: 0, type: 'out' }]
+    },
+    copper_miner: {
+      id: 'copper_miner', name: 'Copper Extractor', cat: 'producers', kind: 'producer',
+      w: 2, h: 2, cost: 25, level: 2, power: 10, interval: 2.0, produces: 'copper_ore',
+      desc: 'Extracts Copper Ore every 2.0s.',
+      ports: [{ lx: 1, ly: 0, dir: 0, type: 'out' }]
+    },
+    coal_miner: {
+      id: 'coal_miner', name: 'Coal Extractor', cat: 'producers', kind: 'producer',
+      w: 2, h: 2, cost: 20, level: 2, power: 8, interval: 1.8, produces: 'coal',
+      desc: 'Extracts Coal for steel & power.',
+      ports: [{ lx: 1, ly: 0, dir: 0, type: 'out' }]
+    },
+    stone_quarry: {
+      id: 'stone_quarry', name: 'Stone Quarry', cat: 'producers', kind: 'producer',
+      w: 2, h: 2, cost: 30, level: 3, power: 12, interval: 2.0, produces: 'stone',
+      desc: 'Quarries Stone for Silicon.',
+      ports: [{ lx: 1, ly: 0, dir: 0, type: 'out' }]
+    },
+
+    water_pump: {
+      id: 'water_pump', name: 'Water Pump', cat: 'power', kind: 'producer',
+      w: 2, h: 2, cost: 40, level: 3, power: 12, interval: 1.6, produces: 'water',
+      desc: 'Pumps Water Cells for refining.',
+      ports: [{ lx: 1, ly: 0, dir: 0, type: 'out' }]
+    },
+    oil_pump: {
+      id: 'oil_pump', name: 'Oil Derrick', cat: 'power', kind: 'producer',
+      w: 2, h: 2, cost: 80, level: 4, power: 18, interval: 2.2, produces: 'crude_oil',
+      desc: 'Extracts Crude Oil.',
+      ports: [{ lx: 1, ly: 0, dir: 0, type: 'out' }]
+    },
+    coal_gen: {
+      id: 'coal_gen', name: 'Coal Generator', cat: 'power', kind: 'generator',
+      w: 2, h: 2, cost: 60, level: 2, powerGen: 60, fuel: 'coal', fuelTime: 5.0,
+      desc: 'Burns Coal for +60 kW power.',
+      ports: [{ lx: 0, ly: 0, dir: 2, type: 'in' }]
+    },
+    solar_array: {
+      id: 'solar_array', name: 'Solar Array', cat: 'power', kind: 'generator',
+      w: 2, h: 2, cost: 90, level: 3, powerGen: 25, fuel: null, fuelTime: 0,
+      desc: 'Passive +25 kW, no fuel needed.',
+      ports: []
+    },
+    oil_gen: {
+      id: 'oil_gen', name: 'Oil Generator', cat: 'power', kind: 'generator',
+      w: 2, h: 2, cost: 160, level: 5, powerGen: 150, fuel: 'crude_oil', fuelTime: 4.5,
+      desc: 'Burns Crude Oil for +150 kW.',
+      ports: [{ lx: 0, ly: 0, dir: 2, type: 'in' }]
+    },
+
+    smelter: {
+      id: 'smelter', name: 'Smelter', cat: 'processors', kind: 'processor',
+      w: 2, h: 2, cost: 35, level: 1, power: 15,
+      desc: 'Smelts ores, steel & silicon.',
+      ports: [
+        { lx: 0, ly: 0, dir: 2, type: 'in' },
+        { lx: 0, ly: 1, dir: 2, type: 'in' },
+        { lx: 1, ly: 0, dir: 0, type: 'out' }
+      ]
+    },
+    fabricator: {
+      id: 'fabricator', name: 'Fabricator', cat: 'processors', kind: 'processor',
+      w: 2, h: 2, cost: 55, level: 2, power: 18,
+      desc: 'Shapes Gears & Copper Wire.',
+      ports: [
+        { lx: 0, ly: 0, dir: 2, type: 'in' },
+        { lx: 0, ly: 1, dir: 2, type: 'in' },
+        { lx: 1, ly: 0, dir: 0, type: 'out' }
+      ]
+    },
+    refinery: {
+      id: 'refinery', name: 'Chemical Refinery', cat: 'processors', kind: 'processor',
+      w: 3, h: 2, cost: 140, level: 4, power: 30,
+      desc: 'Refines Oil + Water into Plastic.',
+      ports: [
+        { lx: 0, ly: 0, dir: 2, type: 'in' },
+        { lx: 0, ly: 1, dir: 2, type: 'in' },
+        { lx: 1, ly: 1, dir: 1, type: 'in' },
+        { lx: 2, ly: 0, dir: 0, type: 'out' }
+      ]
+    },
+
+    assembler: {
+      id: 'assembler', name: 'Precision Assembler', cat: 'advanced', kind: 'processor',
+      w: 3, h: 2, cost: 220, level: 5, power: 40,
+      desc: 'Assembles Circuits & Engines.',
+      ports: [
+        { lx: 0, ly: 0, dir: 2, type: 'in' },
+        { lx: 0, ly: 1, dir: 2, type: 'in' },
+        { lx: 1, ly: 1, dir: 1, type: 'in' },
+        { lx: 2, ly: 0, dir: 0, type: 'out' }
+      ]
+    },
+    quantum_fab: {
+      id: 'quantum_fab', name: 'High-Tech Fab', cat: 'advanced', kind: 'processor',
+      w: 3, h: 3, cost: 500, level: 6, power: 75,
+      desc: 'Builds Microprocessors & Cores.',
+      ports: [
+        { lx: 0, ly: 0, dir: 2, type: 'in' },
+        { lx: 0, ly: 1, dir: 2, type: 'in' },
+        { lx: 0, ly: 2, dir: 2, type: 'in' },
+        { lx: 2, ly: 1, dir: 0, type: 'out' }
+      ]
+    },
+
+    belt: {
+      id: 'belt', name: 'Conveyor Belt', cat: 'logistics', kind: 'belt',
+      w: 1, h: 1, cost: 1, level: 1, power: 0, speed: 1.4,
+      desc: 'Drag to route items on the grid.',
+      ports: []
+    },
+    splitter: {
+      id: 'splitter', name: 'Splitter', cat: 'logistics', kind: 'splitter',
+      w: 1, h: 1, cost: 8, level: 1, power: 0,
+      desc: 'Splits 1 input to 2 outputs.',
+      ports: []
+    },
+    merger: {
+      id: 'merger', name: 'Merger', cat: 'logistics', kind: 'merger',
+      w: 1, h: 1, cost: 8, level: 1, power: 0,
+      desc: 'Merges 2 inputs into 1 output.',
+      ports: []
+    },
+    filter: {
+      id: 'filter', name: 'Item Filter', cat: 'logistics', kind: 'filter',
+      w: 1, h: 1, cost: 15, level: 2, power: 0,
+      desc: 'Routes target item forward, others side.',
+      ports: []
+    },
+
+    storage: {
+      id: 'storage', name: 'Storage Silo', cat: 'storage', kind: 'storage',
+      w: 2, h: 2, cost: 25, level: 1, power: 0, capacity: 50,
+      desc: 'Buffers items. Adjustable capacity.',
+      ports: [
+        { lx: 0, ly: 0, dir: 2, type: 'in' },
+        { lx: 0, ly: 1, dir: 2, type: 'in' },
+        { lx: 1, ly: 0, dir: 0, type: 'out' },
+        { lx: 1, ly: 1, dir: 0, type: 'out' }
+      ]
+    },
+
+    sell_terminal: {
+      id: 'sell_terminal', name: 'Sales Terminal', cat: 'sales', kind: 'sell',
+      w: 1, h: 1, cost: 20, level: 1, power: 0,
+      desc: 'Sells incoming items for cash.',
+      ports: []
+    }
+  };
+
+  const MISSIONS = [
+    {
+      id: 'm1', title: 'First Extraction',
+      desc: 'Place an Iron Extractor, connect Conveyor Belts to a Sales Terminal, and sell 10 Iron Ore.',
+      type: 'sold_item', item: 'iron_ore', target: 10, rewardMoney: 25, rewardXp: 40
+    },
+    {
+      id: 'm2', title: 'Industrial Smelting',
+      desc: 'Smelt 15 Iron Plates using a Smelter.',
+      type: 'produced_item', item: 'iron_plate', target: 15, rewardMoney: 45, rewardXp: 65
+    },
+    {
+      id: 'm3', title: 'Automated Revenue',
+      desc: 'Reach $150.00 in total lifetime sales revenue.',
+      type: 'total_revenue', target: 150, rewardMoney: 60, rewardXp: 80
+    },
+    {
+      id: 'm4', title: 'Network Architecture',
+      desc: 'Operate at least 3 production machines simultaneously (Extractors/Processors).',
+      type: 'machine_count', target: 3, rewardMoney: 50, rewardXp: 70
+    },
+    {
+      id: 'm5', title: 'Mechanical Precision',
+      desc: 'Produce 25 Iron Gears using a Fabricator.',
+      type: 'produced_item', item: 'iron_gear', target: 25, rewardMoney: 110, rewardXp: 120
+    },
+    {
+      id: 'm6', title: 'Steel & Power',
+      desc: 'Produce 20 Steel Bars (requires Iron Plates + Coal).',
+      type: 'produced_item', item: 'steel_bar', target: 20, rewardMoney: 160, rewardXp: 150
+    },
+    {
+      id: 'm7', title: 'Petrochemical Chain',
+      desc: 'Produce 15 Plastic (requires Crude Oil and Water).',
+      type: 'produced_item', item: 'plastic', target: 15, rewardMoney: 250, rewardXp: 220
+    },
+    {
+      id: 'm8', title: 'Silicon Age',
+      desc: 'Sell 20 Circuit Boards.',
+      type: 'sold_item', item: 'circuit', target: 20, rewardMoney: 400, rewardXp: 320
+    },
+    {
+      id: 'm9', title: 'Heavy Engineering',
+      desc: 'Produce 15 Engine Units.',
+      type: 'produced_item', item: 'engine_unit', target: 15, rewardMoney: 600, rewardXp: 450
+    },
+    {
+      id: 'm10', title: 'Autonomous Future',
+      desc: 'Produce 5 Robotics Cores.',
+      type: 'produced_item', item: 'robotics_core', target: 5, rewardMoney: 1500, rewardXp: 900
+    }
+  ];
+
+  // =========================================================================
+  // 2. GEOMETRY & PORT HELPERS
+  // =========================================================================
+
+  function key(x, y) { return x + ',' + y; }
+
+  function getEffectiveSize(def, rot) {
+    return (rot % 2 === 1) ? { w: def.h, h: def.w } : { w: def.w, h: def.h };
+  }
+
+  function transformPort(def, port, rot, flip) {
+    let lx = port.lx;
+    let ly = port.ly;
+    let dir = port.dir;
+
+    if (flip) {
+      lx = def.w - 1 - lx;
+      if (dir === 0) dir = 2;
+      else if (dir === 2) dir = 0;
+    }
+
+    let w = def.w, h = def.h;
+    for (let r = 0; r < rot; r++) {
+      const nx = h - 1 - ly;
+      const ny = lx;
+      lx = nx;
+      ly = ny;
+      dir = (dir + 1) % 4;
+      const tmp = w; w = h; h = tmp;
+    }
+
+    return { lx, ly, dir, type: port.type };
+  }
+
+  function getBuildingPorts(b) {
+    const def = BUILDINGS[b.type];
+    return def.ports.map(p => {
+      const tp = transformPort(def, p, b.rot, b.flip);
+      return {
+        gx: b.x + tp.lx,
+        gy: b.y + tp.ly,
+        dir: tp.dir,
+        type: tp.type,
+        tx: b.x + tp.lx + DIRS[tp.dir].dx,
+        ty: b.y + tp.ly + DIRS[tp.dir].dy
+      };
+    });
+  }
+
+  function xpForLevel(lvl) {
+    return Math.floor(80 * Math.pow(1.45, lvl - 1));
+  }
+
+  // =========================================================================
+  // 3. GAME STATE & VISUAL FX
+  // =========================================================================
+
+  const SAVE_INDEX_KEY = 'gridworks_saves_v1';
+  const SAVE_DATA_PREFIX = 'gridworks_slot_';
+
+  let state = null;
+  let floatingTexts = []; // { wx, wy, text, life, maxLife }
+  let popAnims = {};      // id -> scale progress 0..1
+
+  function createInitialState(mode = 'normal', sandboxFree = true, slotName = 'Sector Alpha') {
+    return {
+      version: 1,
+      slotId: 'slot_' + Date.now(),
+      slotName,
+      mode,
+      sandboxFree: mode === 'sandbox' ? sandboxFree : false,
+      money: mode === 'sandbox' && sandboxFree ? 999999 : 120.00,
+      totalRevenue: 0,
+      level: 1,
+      xp: 0,
+      speed: 1,
+      missionIdx: 0,
+      stats: {
+        produced: {},
+        sold: {},
+        itemsPerSec: 0,
+        incomePerSec: 0,
+        expensePerSec: 0
+      },
+      camera: { x: 0, y: 0, zoom: 1.0 },
+      nextId: 1,
+      buildings: {},
+      tiles: {},
+      belts: {}
+    };
+  }
+
+  let metricWindow = { income: 0, expense: 0, timer: 0 };
+
+  // =========================================================================
+  // 4. SIMULATION ENGINE & PROBLEM DETECTION
+  // =========================================================================
+
+  function getPowerStats() {
+    let capacity = 50;
+    let demand = 0;
+
+    for (const id in state.buildings) {
+      const b = state.buildings[id];
+      const def = BUILDINGS[b.type];
+      if (def.kind === 'generator') {
+        if (!def.fuel || b.fuelTimer > 0) {
+          capacity += def.powerGen;
+        }
+      } else if (def.power > 0) {
+        if (b.active) {
+          demand += def.power;
+        }
+      }
+    }
+
+    const eff = demand <= capacity ? 1.0 : Math.max(0.1, capacity / demand);
+    const opCostPerSec = demand * 0.0005;
+    return { capacity, demand, eff, opCostPerSec };
+  }
+
+  function getBuildingIssue(b, powerEff) {
+    const def = BUILDINGS[b.type];
+    if (def.kind === 'generator' && def.fuel && !b.active) {
+      return `No Fuel: Needs ${ITEMS[def.fuel].name}`;
+    }
+    if (def.power > 0 && powerEff < 0.99 && b.active) {
+      return `Low Power: Grid at ${Math.round(powerEff * 100)}% capacity`;
+    }
+    if (def.kind === 'producer' && b.outBuf.length >= 3) {
+      return 'Output Blocked: Connect or clear output belt';
+    }
+    if (def.kind === 'processor') {
+      const rec = RECIPES[b.recipeId];
+      if (!rec) return 'No Recipe Selected';
+      if (b.outBuf.length >= 6) return 'Output Blocked: Downstream full';
+      if (!b.crafting) {
+        const missing = [];
+        for (const [itemId, qty] of Object.entries(rec.inputs)) {
+          if ((b.inputBuf[itemId] || 0) < qty) missing.push(`${qty}x ${ITEMS[itemId].name}`);
+        }
+        if (missing.length > 0) return `Missing Inputs: ${missing.join(', ')}`;
+      }
+    }
+    if ((def.kind === 'splitter' || def.kind === 'merger' || def.kind === 'filter') && b.blockedTimer > 1.2) {
+      return 'Logistics Jam: Output path blocked';
+    }
+    if (def.kind === 'storage' && b.inventory.length >= getStorageCapacity(b)) {
+      return 'Storage Full: Capacity reached';
+    }
+    return null;
+  }
+
+  function addMoney(amount) {
+    if (state.mode === 'sandbox' && state.sandboxFree) return;
+    state.money = Math.round((state.money + amount) * 10000) / 10000;
+    if (state.money < 0) state.money = 0;
+  }
+
+  function spendMoney(amount) {
+    if (state.mode === 'sandbox' && state.sandboxFree) return true;
+    if (state.money + 1e-6 < amount) return false;
+    state.money = Math.round((state.money - amount) * 10000) / 10000;
+    return true;
+  }
+
+  function addXp(amount) {
+    if (state.mode === 'sandbox') return;
+    state.xp += amount;
+    while (state.xp >= xpForLevel(state.level)) {
+      state.xp -= xpForLevel(state.level);
+      state.level++;
+      SFX.levelUp();
+      showToast(`LEVEL UP! Reached Level ${state.level}`);
+      renderShop();
+    }
+  }
+
+  function recordProduced(itemId, count) {
+    state.stats.produced[itemId] = (state.stats.produced[itemId] || 0) + count;
+  }
+
+  function recordSold(itemId, count, b) {
+    state.stats.sold[itemId] = (state.stats.sold[itemId] || 0) + count;
+    const rev = ITEMS[itemId].value * count;
+    state.totalRevenue = Math.round((state.totalRevenue + rev) * 10000) / 10000;
+    addMoney(rev);
+    metricWindow.income += rev;
+    addXp(Math.max(1, Math.round(rev * 4)));
+    SFX.sell();
+    if (b) {
+      floatingTexts.push({
+        wx: (b.x + 0.5) * TILE_SIZE,
+        wy: b.y * TILE_SIZE,
+        text: `+$${rev.toFixed(2)}`,
+        life: 0,
+        maxLife: 0.9
+      });
+    }
+  }
+
+  function tryPushToTile(tx, ty, fromDir, itemId) {
+    const k = key(tx, ty);
+
+    const belt = state.belts[k];
+    if (belt) {
+      if (belt.items.length >= 2) return false;
+      if (belt.items.length === 1 && belt.items[0].pos < 0.5) return false;
+      belt.items.push({ type: itemId, pos: 0.0 });
+      return true;
+    }
+
+    const tile = state.tiles[k];
+    if (!tile || tile.kind !== 'building') return false;
+    const b = state.buildings[tile.id];
+    if (!b) return false;
+    const def = BUILDINGS[b.type];
+
+    if (def.kind === 'sell') {
+      recordSold(itemId, 1, b);
+      b.lastSoldFlash = 0.25;
+      return true;
+    }
+
+    if (def.kind === 'splitter') {
+      // Splitter takes items from its rear (heading in direction b.rot)
+      if (fromDir !== b.rot) return false;
+      const buf = b.buffer || (b.bufferItem ? [b.bufferItem] : []);
+      if (buf.length >= 3) return false;
+      buf.push(itemId);
+      b.buffer = buf;
+      b.bufferItem = buf[0];
+      return true;
+    }
+
+    if (def.kind === 'filter') {
+      // Filter takes items from its rear (heading in direction b.rot)
+      if (fromDir !== b.rot) return false;
+      const buf = b.buffer || (b.bufferItem ? [b.bufferItem] : []);
+      if (buf.length >= 3) return false;
+      buf.push(itemId);
+      b.buffer = buf;
+      b.bufferItem = buf[0];
+      return true;
+    }
+
+    if (def.kind === 'merger') {
+      // Merger outputs in direction b.rot.
+      // Accepts from rear (b.rot), left ((b.rot + 1) % 4), or right ((b.rot + 3) % 4).
+      // Rejects input from front output side ((b.rot + 2) % 4).
+      if (fromDir === (b.rot + 2) % 4) return false;
+      const buf = b.buffer || (b.bufferItem ? [b.bufferItem] : []);
+      if (buf.length >= 3) return false;
+      buf.push(itemId);
+      b.buffer = buf;
+      b.bufferItem = buf[0];
+      return true;
+    }
+
+    if (def.kind === 'storage') {
+      const ports = getBuildingPorts(b);
+      const valid = ports.some(p => p.type === 'in' && p.gx === tx && p.gy === ty && ((p.dir + 2) % 4) === fromDir);
+      if (!valid) return false;
+      const cap = getStorageCapacity(b);
+      if (b.inventory.length >= cap) return false;
+      b.inventory.push(itemId);
+      return true;
+    }
+
+    if (def.kind === 'generator') {
+      const ports = getBuildingPorts(b);
+      const valid = ports.some(p => p.type === 'in' && p.gx === tx && p.gy === ty && ((p.dir + 2) % 4) === fromDir);
+      if (!valid) return false;
+      if (itemId !== def.fuel) return false;
+      if ((b.inputBuf[itemId] || 0) >= 6) return false;
+      b.inputBuf[itemId] = (b.inputBuf[itemId] || 0) + 1;
+      return true;
+    }
+
+    if (def.kind === 'processor') {
+      const ports = getBuildingPorts(b);
+      const valid = ports.some(p => p.type === 'in' && p.gx === tx && p.gy === ty && ((p.dir + 2) % 4) === fromDir);
+      if (!valid) return false;
+      const recipe = RECIPES[b.recipeId];
+      if (!recipe || !recipe.inputs[itemId]) return false;
+      const maxBuf = recipe.inputs[itemId] * 3;
+      if ((b.inputBuf[itemId] || 0) >= maxBuf) return false;
+      b.inputBuf[itemId] = (b.inputBuf[itemId] || 0) + 1;
+      return true;
+    }
+
+    return false;
+  }
+
+  function getProducerInterval(b) {
+    const def = BUILDINGS[b.type];
+    return def.interval / (1 + 0.35 * (b.level - 1));
+  }
+
+  function getProcessorSpeedMult(b) {
+    return 1 + 0.35 * (b.level - 1);
+  }
+
+  function getBeltSpeed(belt) {
+    return BUILDINGS.belt.speed * (1 + 0.4 * ((belt.level || 1) - 1));
+  }
+
+  function getStorageCapacity(b) {
+    return BUILDINGS.storage.capacity * Math.pow(2, b.level - 1);
+  }
+
+  function getBeltItemCount(tx, ty) {
+    const b = state.belts[key(tx, ty)];
+    return b ? b.items.length : 0;
+  }
+
+  function simStep(dt) {
+    const power = getPowerStats();
+    const pEff = power.eff;
+
+    if (power.opCostPerSec > 0 && !(state.mode === 'sandbox' && state.sandboxFree)) {
+      const cost = power.opCostPerSec * dt;
+      state.money = Math.max(0, state.money - cost);
+      metricWindow.expense += cost;
+    }
+
+    for (const id in state.buildings) {
+      const b = state.buildings[id];
+      const def = BUILDINGS[b.type];
+
+      if (b.lastSoldFlash > 0) b.lastSoldFlash = Math.max(0, b.lastSoldFlash - dt);
+
+      if (def.kind === 'generator') {
+        if (def.fuel) {
+          if (b.fuelTimer > 0) {
+            b.fuelTimer -= dt;
+            b.active = true;
+          } else if ((b.inputBuf[def.fuel] || 0) > 0) {
+            b.inputBuf[def.fuel]--;
+            b.fuelTimer = def.fuelTime;
+            b.active = true;
+          } else {
+            b.active = false;
+          }
+        } else {
+          b.active = true;
+        }
+      }
+
+      else if (def.kind === 'producer') {
+        const ports = getBuildingPorts(b);
+        const outPort = ports[0];
+        if (b.outBuf.length < 3) {
+          b.active = true;
+          b.progress += dt * pEff;
+          const interval = getProducerInterval(b);
+          if (b.progress >= interval) {
+            b.progress -= interval;
+            b.outBuf.push(def.produces);
+            recordProduced(def.produces, 1);
+          }
+        } else {
+          b.active = false;
+        }
+
+        if (b.outBuf.length > 0 && outPort) {
+          if (tryPushToTile(outPort.tx, outPort.ty, outPort.dir, b.outBuf[0])) {
+            b.outBuf.shift();
+          }
+        }
+      }
+
+      else if (def.kind === 'processor') {
+        const recipe = RECIPES[b.recipeId];
+        if (recipe) {
+          if (b.crafting) {
+            b.active = true;
+            b.progress += dt * pEff * getProcessorSpeedMult(b);
+            if (b.progress >= recipe.time) {
+              const outCount = Object.values(recipe.outputs).reduce((a, c) => a + c, 0);
+              if (b.outBuf.length + outCount <= 6) {
+                for (const [itemId, qty] of Object.entries(recipe.outputs)) {
+                  for (let i = 0; i < qty; i++) b.outBuf.push(itemId);
+                  recordProduced(itemId, qty);
+                }
+                b.crafting = false;
+                b.progress = 0;
+              } else {
+                b.progress = recipe.time;
+                b.active = false;
+              }
+            }
+          }
+
+          if (!b.crafting) {
+            let hasAll = true;
+            for (const [itemId, qty] of Object.entries(recipe.inputs)) {
+              if ((b.inputBuf[itemId] || 0) < qty) { hasAll = false; break; }
+            }
+            if (hasAll && b.outBuf.length < 6) {
+              for (const [itemId, qty] of Object.entries(recipe.inputs)) {
+                b.inputBuf[itemId] -= qty;
+              }
+              b.crafting = true;
+              b.progress = 0;
+              b.active = true;
+            } else {
+              b.active = false;
+            }
+          }
+        }
+
+        if (b.outBuf.length > 0) {
+          const ports = getBuildingPorts(b);
+          const outPort = ports.find(p => p.type === 'out');
+          if (outPort && tryPushToTile(outPort.tx, outPort.ty, outPort.dir, b.outBuf[0])) {
+            b.outBuf.shift();
+          }
+        }
+      }
+
+      else if (def.kind === 'storage') {
+        if (b.inventory.length > 0) {
+          const ports = getBuildingPorts(b).filter(p => p.type === 'out');
+          for (let i = 0; i < ports.length && b.inventory.length > 0; i++) {
+            const p = ports[(b.outToggle + i) % ports.length];
+            if (tryPushToTile(p.tx, p.ty, p.dir, b.inventory[0])) {
+              b.inventory.shift();
+              b.outToggle = (b.outToggle + 1) % ports.length;
+              break;
+            }
+          }
+        }
+      }
+
+      else if (def.kind === 'splitter') {
+        const buf = b.buffer || (b.bufferItem ? [b.bufferItem] : []);
+        if (buf.length > 0) {
+          const item = buf[0];
+          const dirA = b.rot;
+          const dirB = b.flip ? (b.rot + 3) % 4 : (b.rot + 1) % 4;
+          const txA = b.x + DIRS[dirA].dx, tyA = b.y + DIRS[dirA].dy;
+          const txB = b.x + DIRS[dirB].dx, tyB = b.y + DIRS[dirB].dy;
+
+          let firstDir, firstX, firstY, secDir, secX, secY;
+          if (b.splitMode === 'auto') {
+            if (getBeltItemCount(txA, tyA) <= getBeltItemCount(txB, tyB)) {
+              firstDir = dirA; firstX = txA; firstY = tyA;
+              secDir = dirB; secX = txB; secY = tyB;
+            } else {
+              firstDir = dirB; firstX = txB; firstY = tyB;
+              secDir = dirA; secX = txA; secY = tyA;
+            }
+          } else {
+            if (b.splitToggle === 0) {
+              firstDir = dirA; firstX = txA; firstY = tyA;
+              secDir = dirB; secX = txB; secY = tyB;
+            } else {
+              firstDir = dirB; firstX = txB; firstY = tyB;
+              secDir = dirA; secX = txA; secY = tyA;
+            }
+          }
+
+          if (tryPushToTile(firstX, firstY, firstDir, item)) {
+            buf.shift();
+            b.buffer = buf;
+            b.bufferItem = buf.length > 0 ? buf[0] : null;
+            b.splitToggle = 1 - (b.splitToggle || 0);
+            b.blockedTimer = 0;
+          } else if (tryPushToTile(secX, secY, secDir, item)) {
+            buf.shift();
+            b.buffer = buf;
+            b.bufferItem = buf.length > 0 ? buf[0] : null;
+            b.splitToggle = 1 - (b.splitToggle || 0);
+            b.blockedTimer = 0;
+          } else {
+            b.blockedTimer = (b.blockedTimer || 0) + dt;
+          }
+        } else {
+          b.buffer = [];
+          b.bufferItem = null;
+          b.blockedTimer = 0;
+        }
+      }
+
+      else if (def.kind === 'merger') {
+        const buf = b.buffer || (b.bufferItem ? [b.bufferItem] : []);
+        if (buf.length > 0) {
+          const tx = b.x + DIRS[b.rot].dx;
+          const ty = b.y + DIRS[b.rot].dy;
+          if (tryPushToTile(tx, ty, b.rot, buf[0])) {
+            buf.shift();
+            b.buffer = buf;
+            b.bufferItem = buf.length > 0 ? buf[0] : null;
+            b.blockedTimer = 0;
+          } else {
+            b.blockedTimer = (b.blockedTimer || 0) + dt;
+          }
+        } else {
+          b.buffer = [];
+          b.bufferItem = null;
+          b.blockedTimer = 0;
+        }
+      }
+
+      else if (def.kind === 'filter') {
+        const buf = b.buffer || (b.bufferItem ? [b.bufferItem] : []);
+        if (buf.length > 0) {
+          const item = buf[0];
+          const match = !b.filterItem || item === b.filterItem;
+          const outDir = match ? b.rot : (b.flip ? (b.rot + 3) % 4 : (b.rot + 1) % 4);
+          const tx = b.x + DIRS[outDir].dx;
+          const ty = b.y + DIRS[outDir].dy;
+          if (tryPushToTile(tx, ty, outDir, item)) {
+            buf.shift();
+            b.buffer = buf;
+            b.bufferItem = buf.length > 0 ? buf[0] : null;
+            b.blockedTimer = 0;
+          } else {
+            b.blockedTimer = (b.blockedTimer || 0) + dt;
+          }
+        } else {
+          b.buffer = [];
+          b.bufferItem = null;
+          b.blockedTimer = 0;
+        }
+      }
+    }
+
+    for (const k in state.belts) {
+      const belt = state.belts[k];
+      if (belt.items.length === 0) continue;
+
+      belt.items.sort((a, b) => b.pos - a.pos);
+      const speed = getBeltSpeed(belt);
+
+      const front = belt.items[0];
+      front.pos += speed * dt;
+      if (front.pos >= 1.0) {
+        const nx = belt.x + DIRS[belt.dir].dx;
+        const ny = belt.y + DIRS[belt.dir].dy;
+        if (tryPushToTile(nx, ny, belt.dir, front.type)) {
+          belt.items.shift();
+        } else {
+          front.pos = 1.0;
+        }
+      }
+
+      for (let i = 1; i < belt.items.length; i++) {
+        const it = belt.items[i];
+        const ahead = belt.items[i - 1];
+        it.pos = Math.min(it.pos + speed * dt, ahead.pos - 0.5);
+      }
+    }
+
+    metricWindow.timer += dt;
+    if (metricWindow.timer >= 1.0) {
+      state.stats.incomePerSec = metricWindow.income / metricWindow.timer;
+      state.stats.expensePerSec = metricWindow.expense / metricWindow.timer;
+      metricWindow.income = 0;
+      metricWindow.expense = 0;
+      metricWindow.timer = 0;
+    }
+
+    checkMissions();
+  }
+
+  function getMissionProgress(m) {
+    if (m.type === 'sold_item') return state.stats.sold[m.item] || 0;
+    if (m.type === 'produced_item') return state.stats.produced[m.item] || 0;
+    if (m.type === 'total_revenue') return Math.floor(state.totalRevenue);
+    if (m.type === 'machine_count') {
+      let c = 0;
+      for (const id in state.buildings) {
+        const k = BUILDINGS[state.buildings[id].type].kind;
+        if (k === 'producer' || k === 'processor') c++;
+      }
+      return c;
+    }
+    return 0;
+  }
+
+  function checkMissions() {
+    if (state.mode !== 'normal') return;
+    if (state.missionIdx >= MISSIONS.length) return;
+    const m = MISSIONS[state.missionIdx];
+    if (getMissionProgress(m) >= m.target) {
+      addMoney(m.rewardMoney);
+      addXp(m.rewardXp);
+      SFX.levelUp();
+      showToast(`Mission Complete: ${m.title} (+$${m.rewardMoney}, +${m.rewardXp} XP)`);
+      state.missionIdx++;
+      updateMissionUI();
+    }
+  }
+
+  // =========================================================================
+  // 5. PLACEMENT, MOVE-DRAG, DEMOLITION (100% REFUND) & UPGRADES
+  // =========================================================================
+
+  function canPlaceBuilding(typeId, gx, gy, rot, ignoreId = null) {
+    const def = BUILDINGS[typeId];
+    const sz = getEffectiveSize(def, rot);
+    for (let dx = 0; dx < sz.w; dx++) {
+      for (let dy = 0; dy < sz.h; dy++) {
+        const k = key(gx + dx, gy + dy);
+        if (state.belts[k]) return false;
+        const t = state.tiles[k];
+        if (t && t.id !== ignoreId) return false;
+      }
+    }
+    return true;
+  }
+
+  function placeBuilding(typeId, gx, gy, rot, flip) {
+    const def = BUILDINGS[typeId];
+    if (state.mode === 'normal' && state.level < def.level) {
+      SFX.error();
+      showToast(`Requires Level ${def.level}`, 'err');
+      return null;
+    }
+    if (!canPlaceBuilding(typeId, gx, gy, rot)) {
+      SFX.error();
+      return null;
+    }
+    if (!spendMoney(def.cost)) {
+      SFX.error();
+      showToast(`Insufficient funds ($${def.cost})`, 'err');
+      return null;
+    }
+
+    const id = 'b_' + (state.nextId++);
+    const sz = getEffectiveSize(def, rot);
+    const b = {
+      id,
+      type: typeId,
+      x: gx,
+      y: gy,
+      w: sz.w,
+      h: sz.h,
+      rot,
+      flip: !!flip,
+      level: 1,
+      invested: def.cost,
+      active: false,
+      progress: 0,
+      inputBuf: {},
+      outBuf: [],
+      inventory: [],
+      outToggle: 0,
+      buffer: [],
+      bufferItem: null,
+      splitMode: '50/50',
+      splitToggle: 0,
+      filterItem: null,
+      fuelTimer: 0,
+      crafting: false,
+      recipeId: null,
+      lastSoldFlash: 0,
+      blockedTimer: 0
+    };
+
+    if (def.kind === 'processor') {
+      const firstRec = Object.values(RECIPES).find(r => r.machine === typeId);
+      if (firstRec) b.recipeId = firstRec.id;
+    }
+
+    state.buildings[id] = b;
+    for (let dx = 0; dx < sz.w; dx++) {
+      for (let dy = 0; dy < sz.h; dy++) {
+        state.tiles[key(gx + dx, gy + dy)] = { kind: 'building', id };
+      }
+    }
+
+    popAnims[id] = 0;
+    SFX.place();
+    addXp(3);
+    autoOrientAround(gx, gy, sz.w, sz.h);
+    return b;
+  }
+
+  function moveBuilding(b, newGx, newGy) {
+    if (newGx === b.x && newGy === b.y) return false;
+    if (!canPlaceBuilding(b.type, newGx, newGy, b.rot, b.id)) {
+      SFX.error();
+      return false;
+    }
+    const oldX = b.x, oldY = b.y;
+    // Remove old tiles
+    for (let dx = 0; dx < b.w; dx++) {
+      for (let dy = 0; dy < b.h; dy++) {
+        delete state.tiles[key(b.x + dx, b.y + dy)];
+      }
+    }
+    b.x = newGx;
+    b.y = newGy;
+    for (let dx = 0; dx < b.w; dx++) {
+      for (let dy = 0; dy < b.h; dy++) {
+        state.tiles[key(b.x + dx, b.y + dy)] = { kind: 'building', id: b.id };
+      }
+    }
+    popAnims[b.id] = 0;
+    SFX.drop();
+    autoOrientAround(oldX, oldY, b.w, b.h);
+    autoOrientAround(newGx, newGy, b.w, b.h);
+    return true;
+  }
+
+  function autoOrientBelt(gx, gy, visited = new Set()) {
+    const k = key(gx, gy);
+    const belt = state.belts[k];
+    if (!belt || visited.has(k)) return false;
+    visited.add(k);
+
+    if (belt.manualDir) return false;
+
+    const sources = [];
+    const sinks = [];
+
+    for (let d = 0; d < 4; d++) {
+      const opp = (d + 2) % 4;
+      const nx = gx + DIRS[d].dx;
+      const ny = gy + DIRS[d].dy;
+
+      // 1. Neighbor is another belt
+      const nbBelt = state.belts[key(nx, ny)];
+      if (nbBelt) {
+        if (nbBelt.dir === opp) {
+          sources.push(d);
+        } else {
+          sinks.push({ dir: d, priority: 5 });
+        }
+        continue;
+      }
+
+      // 2. Neighbor is a building tile
+      const tile = state.tiles[key(nx, ny)];
+      if (tile && tile.kind === 'building') {
+        const b = state.buildings[tile.id];
+        if (!b) continue;
+        const def = BUILDINGS[b.type];
+
+        if (def.kind === 'sell') {
+          sinks.push({ dir: d, priority: 10 });
+          continue;
+        }
+
+        if (def.kind === 'merger') {
+          if (b.rot === opp) {
+            sources.push(d);
+          } else if (opp !== (b.rot + 2) % 4) {
+            sinks.push({ dir: d, priority: 9 });
+          }
+          continue;
+        }
+
+        if (def.kind === 'splitter' || def.kind === 'filter') {
+          const sideOut = b.flip ? (b.rot + 3) % 4 : (b.rot + 1) % 4;
+          if (b.rot === opp || sideOut === opp) {
+            sources.push(d);
+          } else if (b.rot === d) {
+            sinks.push({ dir: d, priority: 9 });
+          }
+          continue;
+        }
+
+        const ports = getBuildingPorts(b);
+        for (const p of ports) {
+          if (p.gx === nx && p.gy === ny) {
+            if (p.type === 'out' && p.dir === opp) {
+              sources.push(d);
+            } else if (p.type === 'in' && p.dir === opp) {
+              sinks.push({ dir: d, priority: 9 });
+            }
+          }
+        }
+      }
+    }
+
+    const validSinks = sinks.filter(s => !sources.includes(s.dir));
+    let bestDir = belt.dir;
+
+    if (validSinks.length > 0) {
+      validSinks.sort((a, b) => b.priority - a.priority);
+      const topPrio = validSinks[0].priority;
+      const topSinks = validSinks.filter(s => s.priority === topPrio);
+
+      if (!topSinks.some(s => s.dir === belt.dir)) {
+        bestDir = topSinks[0].dir;
+      }
+    } else if (sources.length > 0) {
+      const straight = (sources[0] + 2) % 4;
+      if (!sources.includes(straight)) {
+        bestDir = straight;
+      }
+    }
+
+    if (bestDir !== belt.dir) {
+      belt.dir = bestDir;
+      for (let d = 0; d < 4; d++) {
+        const nx = gx + DIRS[d].dx;
+        const ny = gy + DIRS[d].dy;
+        if (state.belts[key(nx, ny)]) {
+          autoOrientBelt(nx, ny, visited);
+        }
+      }
+      return true;
+    }
+
+    return false;
+  }
+
+  function autoOrientAround(gx, gy, w = 1, h = 1) {
+    const visited = new Set();
+    for (let x = gx - 1; x <= gx + w; x++) {
+      for (let y = gy - 1; y <= gy + h; y++) {
+        if (x >= gx && x < gx + w && y >= gy && y < gy + h) continue;
+        if (state.belts[key(x, y)]) {
+          autoOrientBelt(x, y, visited);
+        }
+      }
+    }
+  }
+
+  function autoOrientAllBelts() {
+    for (let pass = 0; pass < 3; pass++) {
+      let changed = false;
+      const visited = new Set();
+      for (const k in state.belts) {
+        const belt = state.belts[k];
+        if (autoOrientBelt(belt.x, belt.y, visited)) changed = true;
+      }
+      if (!changed) break;
+    }
+  }
+
+  function placeOrUpdateBelt(gx, gy, dir, isDrag = false) {
+    const k = key(gx, gy);
+    if (state.tiles[k]) return false;
+    if (state.belts[k]) {
+      state.belts[k].dir = dir;
+      delete state.belts[k].manualDir;
+      if (!isDrag) autoOrientBelt(gx, gy);
+      autoOrientAround(gx, gy, 1, 1);
+      return true;
+    }
+    if (!spendMoney(BUILDINGS.belt.cost)) {
+      SFX.error();
+      showToast('Insufficient funds for belt', 'err');
+      return false;
+    }
+    state.belts[k] = {
+      x: gx,
+      y: gy,
+      dir,
+      level: 1,
+      invested: BUILDINGS.belt.cost,
+      items: []
+    };
+    if (!isDrag) autoOrientBelt(gx, gy);
+    autoOrientAround(gx, gy, 1, 1);
+    SFX.belt();
+    return true;
+  }
+
+  function demolishAt(gx, gy) {
+    const k = key(gx, gy);
+    if (state.belts[k]) {
+      const belt = state.belts[k];
+      const refund = belt.invested != null ? belt.invested : BUILDINGS.belt.cost;
+      const bx = belt.x, by = belt.y;
+      delete state.belts[k];
+      addMoney(refund);
+      SFX.demolish();
+      autoOrientAround(bx, by, 1, 1);
+      return true;
+    }
+    const tile = state.tiles[k];
+    if (tile && tile.kind === 'building') {
+      const b = state.buildings[tile.id];
+      if (!b) return false;
+      const def = BUILDINGS[b.type];
+      const refund = b.invested != null ? b.invested : def.cost;
+      const bx = b.x, by = b.y, bw = b.w, bh = b.h;
+      for (let dx = 0; dx < b.w; dx++) {
+        for (let dy = 0; dy < b.h; dy++) {
+          delete state.tiles[key(b.x + dx, b.y + dy)];
+        }
+      }
+      delete state.buildings[b.id];
+      addMoney(refund);
+      SFX.demolish();
+      autoOrientAround(bx, by, bw, bh);
+      if (selectedTarget && selectedTarget.id === b.id) closeContextPopup();
+      return true;
+    }
+    return false;
+  }
+
+  function getUpgradeCost(kind, level, baseCost) {
+    return Math.round((baseCost * 0.8 + 10) * Math.pow(1.65, level - 1));
+  }
+
+  // =========================================================================
+  // 6. MONOCHROME CANVAS RENDERER (Dark & Light Mode + Animations + Indicators)
+  // =========================================================================
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const miniCanvas = document.getElementById('minimapCanvas');
+  const miniCtx = miniCanvas.getContext('2d');
+
+  let viewW = 800, viewH = 600, dpr = 1;
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = rect.width;
+    viewH = rect.height;
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function screenToWorld(sx, sy) {
+    return {
+      wx: (sx - viewW / 2) / state.camera.zoom + state.camera.x,
+      wy: (sy - viewH / 2) / state.camera.zoom + state.camera.y
+    };
+  }
+
+  function screenToGrid(sx, sy) {
+    const { wx, wy } = screenToWorld(sx, sy);
+    return {
+      gx: Math.floor(wx / TILE_SIZE),
+      gy: Math.floor(wy / TILE_SIZE)
+    };
+  }
+
+  function getPalette() {
+    if (currentTheme === 'light') {
+      return {
+        bg: '#f2f2f2',
+        gridMinor: '#e4e4e4',
+        gridMajor: '#cccccc',
+        beltBase: '#e2e2e2',
+        beltBorder: '#b8b8b8',
+        beltTrack: '#d0d0d0',
+        beltChev: '#777777',
+        beltChevUp: '#111111',
+        machShadow: 'rgba(0,0,0,0.16)',
+        machBody: '#ffffff',
+        machBevelHi: '#ffffff',
+        machBevelLo: '#a0a0a0',
+        machInner: '#ececec',
+        machInnerBorder: '#c8c8c8',
+        ink: '#111111',
+        inkMuted: '#777777',
+        portIn: '#666666',
+        portOut: '#111111',
+        err: '#d63838',
+        previewOkBg: 'rgba(17,17,17,0.12)',
+        previewOkLine: '#111111',
+        previewBadBg: 'rgba(214,56,56,0.18)',
+        previewBadLine: '#d63838'
+      };
+    }
+    return {
+      bg: '#0a0a0a',
+      gridMinor: '#141414',
+      gridMajor: '#222222',
+      beltBase: '#131313',
+      beltBorder: '#2a2a2a',
+      beltTrack: '#1e1e1e',
+      beltChev: '#555555',
+      beltChevUp: '#d0d0d0',
+      machShadow: 'rgba(0,0,0,0.6)',
+      machBody: '#1b1b1b',
+      machBevelHi: '#424242',
+      machBevelLo: '#0c0c0c',
+      machInner: '#121212',
+      machInnerBorder: '#2a2a2a',
+      ink: '#f0f0f0',
+      inkMuted: '#666666',
+      portIn: '#888888',
+      portOut: '#ffffff',
+      err: '#e05252',
+      previewOkBg: 'rgba(255,255,255,0.12)',
+      previewOkLine: '#ffffff',
+      previewBadBg: 'rgba(224,82,82,0.20)',
+      previewBadLine: '#e05252'
+    };
+  }
+
+  function itemColor(it) {
+    const v = Math.round(it.shade * 235);
+    if (currentTheme === 'light') {
+      const lv = Math.round(40 + (1 - it.shade) * 165);
+      return `rgb(${lv},${lv},${lv})`;
+    }
+    return `rgb(${v},${v},${v})`;
+  }
+
+  function getBeltInDir(belt) {
+    for (let d = 0; d < 4; d++) {
+      const opp = (d + 2) % 4;
+      const nx = belt.x + DIRS[d].dx;
+      const ny = belt.y + DIRS[d].dy;
+
+      // 1. Belt pointing at us
+      const nb = state.belts[key(nx, ny)];
+      if (nb && nb.dir === opp) return d;
+
+      // 2. Machine output port pointing at us
+      const tile = state.tiles[key(nx, ny)];
+      if (tile && tile.kind === 'building') {
+        const b = state.buildings[tile.id];
+        if (b) {
+          const def = BUILDINGS[b.type];
+          if (def.kind === 'splitter' || def.kind === 'filter') {
+            const sideOut = b.flip ? (b.rot + 3) % 4 : (b.rot + 1) % 4;
+            if (b.rot === opp || sideOut === opp) return d;
+          } else if (def.kind === 'merger') {
+            if (b.rot === opp) return d;
+          } else {
+            const ports = getBuildingPorts(b);
+            const hasOut = ports.some(p => p.type === 'out' && p.gx === nx && p.gy === ny && p.dir === opp);
+            if (hasOut) return d;
+          }
+        }
+      }
+    }
+    return (belt.dir + 2) % 4;
+  }
+
+  function drawItemIcon(c, itemId, cx, cy, r, pal) {
+    const it = ITEMS[itemId];
+    if (!it) return;
+    c.save();
+    c.translate(cx, cy);
+    c.fillStyle = itemColor(it);
+    c.strokeStyle = pal.bg;
+    c.lineWidth = 1.2;
+
+    if (it.shape === 'plate' || it.shape === 'wafer') {
+      c.fillRect(-r, -r * 0.75, r * 2, r * 1.5);
+      c.strokeRect(-r, -r * 0.75, r * 2, r * 1.5);
+    } else if (it.shape === 'bar') {
+      c.fillRect(-r * 1.05, -r * 0.45, r * 2.1, r * 0.9);
+      c.strokeRect(-r * 1.05, -r * 0.45, r * 2.1, r * 0.9);
+    } else if (it.shape === 'gear') {
+      c.beginPath();
+      c.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = pal.bg;
+      c.beginPath();
+      c.arc(0, 0, r * 0.3, 0, Math.PI * 2);
+      c.fill();
+    } else if (it.shape === 'chip' || it.shape === 'core') {
+      c.fillRect(-r * 0.85, -r * 0.85, r * 1.7, r * 1.7);
+      c.strokeRect(-r * 0.85, -r * 0.85, r * 1.7, r * 1.7);
+      c.fillStyle = pal.bg;
+      c.fillRect(-r * 0.35, -r * 0.35, r * 0.7, r * 0.7);
+    } else if (it.shape === 'drop') {
+      c.beginPath();
+      c.moveTo(0, -r);
+      c.lineTo(r * 0.8, r * 0.3);
+      c.arc(0, r * 0.3, r * 0.8, 0, Math.PI);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    } else if (it.shape === 'barrel') {
+      c.fillRect(-r * 0.65, -r * 0.9, r * 1.3, r * 1.8);
+      c.strokeRect(-r * 0.65, -r * 0.9, r * 1.3, r * 1.8);
+    } else {
+      c.beginPath();
+      c.moveTo(-r * 0.6, -r * 0.8);
+      c.lineTo(r * 0.7, -r * 0.5);
+      c.lineTo(r * 0.85, r * 0.5);
+      c.lineTo(-r * 0.4, r * 0.8);
+      c.lineTo(-r * 0.9, 0);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function drawBeltTile(belt, animTime, pal) {
+    const px = belt.x * TILE_SIZE;
+    const py = belt.y * TILE_SIZE;
+    const inDir = getBeltInDir(belt);
+    const outDir = belt.dir;
+    const isStraight = inDir === (outDir + 2) % 4;
+
+    ctx.fillStyle = pal.beltBase;
+    ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+    ctx.strokeStyle = pal.beltBorder;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(px + 2.5, py + 2.5, TILE_SIZE - 5, TILE_SIZE - 5);
+
+    const cx = px + TILE_SIZE / 2;
+    const cy = py + TILE_SIZE / 2;
+    const inX = cx + DIRS[inDir].dx * (TILE_SIZE / 2);
+    const inY = cy + DIRS[inDir].dy * (TILE_SIZE / 2);
+    const outX = cx + DIRS[outDir].dx * (TILE_SIZE / 2);
+    const outY = cy + DIRS[outDir].dy * (TILE_SIZE / 2);
+
+    ctx.strokeStyle = pal.beltTrack;
+    ctx.lineWidth = 22;
+    ctx.lineCap = 'butt';
+    ctx.beginPath();
+    ctx.moveTo(inX, inY);
+    if (isStraight) ctx.lineTo(outX, outY);
+    else ctx.quadraticCurveTo(cx, cy, outX, outY);
+    ctx.stroke();
+
+    const speed = getBeltSpeed(belt);
+    const phase = (animTime * speed * 1.4) % 1;
+    ctx.fillStyle = belt.level > 1 ? pal.beltChevUp : pal.beltChev;
+    for (let s = 0; s < 2; s++) {
+      const t = (s * 0.5 + phase * 0.5) % 1;
+      let ix, iy, ang;
+      if (isStraight) {
+        ix = inX + (outX - inX) * t;
+        iy = inY + (outY - inY) * t;
+        ang = Math.atan2(outY - inY, outX - inX);
+      } else {
+        const omt = 1 - t;
+        ix = omt * omt * inX + 2 * omt * t * cx + t * t * outX;
+        iy = omt * omt * inY + 2 * omt * t * cy + t * t * outY;
+        const tx = 2 * omt * (cx - inX) + 2 * t * (outX - cx);
+        const ty = 2 * omt * (cy - inY) + 2 * t * (outY - cy);
+        ang = Math.atan2(ty, tx);
+      }
+      ctx.save();
+      ctx.translate(ix, iy);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(-3, -5);
+      ctx.lineTo(3, 0);
+      ctx.lineTo(-3, 5);
+      ctx.lineTo(-1, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function drawBeltItems(belt, pal) {
+    if (belt.items.length === 0) return;
+    const px = belt.x * TILE_SIZE;
+    const py = belt.y * TILE_SIZE;
+    const inDir = getBeltInDir(belt);
+    const outDir = belt.dir;
+    const isStraight = inDir === (outDir + 2) % 4;
+    const cx = px + TILE_SIZE / 2;
+    const cy = py + TILE_SIZE / 2;
+    const inX = cx + DIRS[inDir].dx * (TILE_SIZE / 2);
+    const inY = cy + DIRS[inDir].dy * (TILE_SIZE / 2);
+    const outX = cx + DIRS[outDir].dx * (TILE_SIZE / 2);
+    const outY = cy + DIRS[outDir].dy * (TILE_SIZE / 2);
+
+    for (const it of belt.items) {
+      const t = Math.max(0, Math.min(1, it.pos));
+      let ix, iy;
+      if (isStraight) {
+        ix = inX + (outX - inX) * t;
+        iy = inY + (outY - inY) * t;
+      } else {
+        const omt = 1 - t;
+        ix = omt * omt * inX + 2 * omt * t * cx + t * t * outX;
+        iy = omt * omt * inY + 2 * omt * t * cy + t * t * outY;
+      }
+      drawItemIcon(ctx, it.type, ix, iy, 7, pal);
+    }
+  }
+
+  function drawBuilding(b, animTime, powerEff, pal, realTime) {
+    const def = BUILDINGS[b.type];
+    const px = b.x * TILE_SIZE;
+    const py = b.y * TILE_SIZE;
+    const pw = b.w * TILE_SIZE;
+    const ph = b.h * TILE_SIZE;
+    const cx = px + pw / 2;
+    const cy = py + ph / 2;
+
+    // Pop-in bounce animation
+    let scale = 1;
+    if (popAnims[b.id] !== undefined) {
+      const p = popAnims[b.id];
+      scale = p < 0.6 ? (0.75 + (p / 0.6) * 0.32) : (1.07 - ((p - 0.6) / 0.4) * 0.07);
+    }
+
+    ctx.save();
+    if (scale !== 1) {
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+      ctx.translate(-cx, -cy);
+    }
+    if (dragMoveState.active && dragMoveState.building.id === b.id) {
+      ctx.globalAlpha = 0.35;
+    }
+
+    // Drop Shadow
+    ctx.fillStyle = pal.machShadow;
+    ctx.fillRect(px + 5, py + 6, pw - 4, ph - 4);
+
+    // Main Chassis
+    ctx.fillStyle = pal.machBody;
+    ctx.fillRect(px + 2, py + 2, pw - 4, ph - 4);
+
+    // Bevels
+    ctx.strokeStyle = pal.machBevelHi;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(px + 2, py + ph - 2);
+    ctx.lineTo(px + 2, py + 2);
+    ctx.lineTo(px + pw - 2, py + 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = pal.machBevelLo;
+    ctx.beginPath();
+    ctx.moveTo(px + pw - 2, py + 2);
+    ctx.lineTo(px + pw - 2, py + ph - 2);
+    ctx.lineTo(px + 2, py + ph - 2);
+    ctx.stroke();
+
+    // Inner recessed plate
+    ctx.fillStyle = pal.machInner;
+    ctx.fillRect(px + 7, py + 7, pw - 14, ph - 14);
+    ctx.strokeStyle = pal.machInnerBorder;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(px + 7, py + 7, pw - 14, ph - 14);
+
+    if (def.kind === 'producer') {
+      const ang = b.active ? animTime * 2.5 * powerEff : 0;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(ang);
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-14, 0); ctx.lineTo(14, 0);
+      ctx.moveTo(0, -14); ctx.lineTo(0, 14);
+      ctx.stroke();
+      ctx.restore();
+      drawItemIcon(ctx, def.produces, cx, cy, 6, pal);
+    }
+    else if (def.kind === 'processor') {
+      const recipe = RECIPES[b.recipeId];
+      const prog = recipe && b.crafting ? Math.min(1, b.progress / recipe.time) : 0;
+      ctx.strokeStyle = pal.machInnerBorder;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (prog > 0) {
+        ctx.strokeStyle = pal.ink;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 16, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog);
+        ctx.stroke();
+      }
+      if (recipe) {
+        const outId = Object.keys(recipe.outputs)[0];
+        drawItemIcon(ctx, outId, cx, cy, 7, pal);
+      }
+    }
+    else if (def.kind === 'generator') {
+      const pulse = b.active ? (0.6 + 0.4 * Math.sin(animTime * 6)) : 0.35;
+      ctx.save();
+      ctx.globalAlpha *= pulse;
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + 3, cy - 12);
+      ctx.lineTo(cx - 5, cy + 1);
+      ctx.lineTo(cx + 1, cy + 1);
+      ctx.lineTo(cx - 3, cy + 12);
+      ctx.lineTo(cx + 5, cy - 1);
+      ctx.lineTo(cx - 1, cy - 1);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+    else if (def.kind === 'storage') {
+      const cap = getStorageCapacity(b);
+      const fill = Math.min(1, b.inventory.length / cap);
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(px + 14, py + 16, pw - 28, ph - 32);
+      ctx.fillStyle = pal.ink;
+      const barH = (ph - 32) * fill;
+      ctx.fillRect(px + 14, py + ph - 16 - barH, pw - 28, barH);
+      ctx.strokeStyle = pal.machBevelHi;
+      ctx.strokeRect(px + 14, py + 16, pw - 28, ph - 32);
+      ctx.fillStyle = pal.ink;
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${b.inventory.length}/${cap}`, cx, py + ph - 5);
+    }
+    else if (def.kind === 'sell') {
+      ctx.fillStyle = b.lastSoldFlash > 0 ? pal.ink : pal.inkMuted;
+      ctx.font = 'bold 15px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('$', cx, cy + 1);
+    }
+    else if (def.kind === 'splitter' || def.kind === 'merger' || def.kind === 'filter') {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(b.rot * Math.PI / 2);
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 2;
+      if (def.kind === 'splitter' || def.kind === 'filter') {
+        ctx.beginPath();
+        ctx.moveTo(-12, 0); ctx.lineTo(12, 0);
+        // Forward arrow
+        ctx.moveTo(8, -4); ctx.lineTo(12, 0); ctx.lineTo(8, 4);
+        // Side branch
+        const sideY = b.flip ? -12 : 12;
+        ctx.moveTo(0, 0); ctx.lineTo(0, sideY);
+        ctx.moveTo(-4, sideY > 0 ? 8 : -8); ctx.lineTo(0, sideY); ctx.lineTo(4, sideY > 0 ? 8 : -8);
+        ctx.stroke();
+      } else {
+        // Merger
+        ctx.beginPath();
+        ctx.moveTo(-12, 0); ctx.lineTo(12, 0);
+        // Forward arrow
+        ctx.moveTo(8, -4); ctx.lineTo(12, 0); ctx.lineTo(8, 4);
+        // Side input
+        const sideY = b.flip ? 12 : -12;
+        ctx.moveTo(0, sideY); ctx.lineTo(0, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+      const curItem = (b.buffer && b.buffer.length > 0) ? b.buffer[0] : b.bufferItem;
+      if (curItem) {
+        drawItemIcon(ctx, curItem, cx, cy, 6, pal);
+      }
+      if (def.kind === 'filter' && b.filterItem) {
+        drawItemIcon(ctx, b.filterItem, cx + 5, cy + 5, 4.5, pal);
+      }
+    }
+
+    // Ports
+    const ports = getBuildingPorts(b);
+    for (const p of ports) {
+      const portCx = p.gx * TILE_SIZE + TILE_SIZE / 2 + DIRS[p.dir].dx * (TILE_SIZE / 2 - 4);
+      const portCy = p.gy * TILE_SIZE + TILE_SIZE / 2 + DIRS[p.dir].dy * (TILE_SIZE / 2 - 4);
+      ctx.save();
+      ctx.translate(portCx, portCy);
+      ctx.rotate(p.dir * Math.PI / 2);
+      ctx.fillStyle = p.type === 'out' ? pal.portOut : pal.portIn;
+      ctx.beginPath();
+      if (p.type === 'out') { ctx.moveTo(-3, -4); ctx.lineTo(4, 0); ctx.lineTo(-3, 4); }
+      else { ctx.moveTo(4, -4); ctx.lineTo(-3, 0); ctx.lineTo(4, 4); }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Gentle Red Blinking Problem Indicator OR Monochrome Active LED
+    const issue = getBuildingIssue(b, powerEff);
+    if (issue) {
+      const blink = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(realTime * 5.0));
+      ctx.save();
+      ctx.globalAlpha = blink;
+      ctx.fillStyle = pal.err;
+      ctx.beginPath();
+      ctx.arc(px + pw - 9, py + 9, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = pal.err;
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(px + 2, py + 2, pw - 4, ph - 4);
+      ctx.restore();
+    } else if (def.kind === 'producer' || def.kind === 'processor' || def.kind === 'generator') {
+      ctx.fillStyle = b.active ? pal.ink : pal.inkMuted;
+      ctx.fillRect(px + 6, py + 6, 5, 5);
+    }
+
+    if (b.level > 1) {
+      ctx.fillStyle = pal.ink;
+      ctx.font = 'bold 9px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('L' + b.level, px + 6, py + ph - 6);
+    }
+
+    ctx.restore();
+  }
+
+  let animTime = 0;
+
+  function render(realTime) {
+    const pal = getPalette();
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    ctx.translate(viewW / 2, viewH / 2);
+    ctx.scale(state.camera.zoom, state.camera.zoom);
+    ctx.translate(-state.camera.x, -state.camera.y);
+
+    const left = state.camera.x - (viewW / 2) / state.camera.zoom;
+    const right = state.camera.x + (viewW / 2) / state.camera.zoom;
+    const top = state.camera.y - (viewH / 2) / state.camera.zoom;
+    const bottom = state.camera.y + (viewH / 2) / state.camera.zoom;
+
+    const minGx = Math.floor(left / TILE_SIZE) - 1;
+    const maxGx = Math.ceil(right / TILE_SIZE) + 1;
+    const minGy = Math.floor(top / TILE_SIZE) - 1;
+    const maxGy = Math.ceil(bottom / TILE_SIZE) + 1;
+
+    // Blueprint Grid
+    ctx.lineWidth = 1 / state.camera.zoom;
+    ctx.strokeStyle = pal.gridMinor;
+    ctx.beginPath();
+    for (let gx = minGx; gx <= maxGx; gx++) {
+      const x = gx * TILE_SIZE;
+      ctx.moveTo(x, top); ctx.lineTo(x, bottom);
+    }
+    for (let gy = minGy; gy <= maxGy; gy++) {
+      const y = gy * TILE_SIZE;
+      ctx.moveTo(left, y); ctx.lineTo(right, y);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = pal.gridMajor;
+    ctx.beginPath();
+    for (let gx = Math.floor(minGx / 5) * 5; gx <= maxGx; gx += 5) {
+      const x = gx * TILE_SIZE;
+      ctx.moveTo(x, top); ctx.lineTo(x, bottom);
+    }
+    for (let gy = Math.floor(minGy / 5) * 5; gy <= maxGy; gy += 5) {
+      const y = gy * TILE_SIZE;
+      ctx.moveTo(left, y); ctx.lineTo(right, y);
+    }
+    ctx.stroke();
+
+    for (const k in state.belts) {
+      const belt = state.belts[k];
+      if (belt.x < minGx - 1 || belt.x > maxGx + 1 || belt.y < minGy - 1 || belt.y > maxGy + 1) continue;
+      drawBeltTile(belt, animTime, pal);
+    }
+
+    for (const k in state.belts) {
+      const belt = state.belts[k];
+      if (belt.x < minGx - 1 || belt.x > maxGx + 1 || belt.y < minGy - 1 || belt.y > maxGy + 1) continue;
+      drawBeltItems(belt, pal);
+    }
+
+    const powerEff = getPowerStats().eff;
+    for (const id in state.buildings) {
+      const b = state.buildings[id];
+      if (b.x + b.w < minGx || b.x > maxGx || b.y + b.h < minGy || b.y > maxGy) continue;
+      drawBuilding(b, animTime, powerEff, pal, realTime);
+    }
+
+    // Floating sale texts
+    for (const ft of floatingTexts) {
+      const t = ft.life / ft.maxLife;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - t);
+      ctx.fillStyle = pal.ink;
+      ctx.font = 'bold 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(ft.text, ft.wx, ft.wy - t * 22);
+      ctx.restore();
+    }
+
+    // Selection Highlight
+    if (selectedTarget && !dragMoveState.active) {
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 2;
+      if (selectedTarget.kind === 'building') {
+        const b = state.buildings[selectedTarget.id];
+        if (b) ctx.strokeRect(b.x * TILE_SIZE, b.y * TILE_SIZE, b.w * TILE_SIZE, b.h * TILE_SIZE);
+      } else if (selectedTarget.kind === 'belt') {
+        ctx.strokeRect(selectedTarget.x * TILE_SIZE, selectedTarget.y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+      }
+    }
+
+    // Drag-to-move preview
+    if (dragMoveState.active && hoverGrid) {
+      const b = dragMoveState.building;
+      const gx = hoverGrid.gx - dragMoveState.offsetGx;
+      const gy = hoverGrid.gy - dragMoveState.offsetGy;
+      const ok = canPlaceBuilding(b.type, gx, gy, b.rot, b.id);
+      ctx.fillStyle = ok ? pal.previewOkBg : pal.previewBadBg;
+      ctx.strokeStyle = ok ? pal.previewOkLine : pal.previewBadLine;
+      ctx.lineWidth = 2;
+      ctx.fillRect(gx * TILE_SIZE, gy * TILE_SIZE, b.w * TILE_SIZE, b.h * TILE_SIZE);
+      ctx.strokeRect(gx * TILE_SIZE, gy * TILE_SIZE, b.w * TILE_SIZE, b.h * TILE_SIZE);
+    }
+
+    // Placement Preview
+    if (hoverGrid && activeTool === 'build' && buildType) {
+      const def = BUILDINGS[buildType];
+      const sz = getEffectiveSize(def, buildRot);
+      const valid = def.kind === 'belt'
+        ? !state.tiles[key(hoverGrid.gx, hoverGrid.gy)]
+        : canPlaceBuilding(buildType, hoverGrid.gx, hoverGrid.gy, buildRot);
+
+      const canAfford = (state.mode === 'sandbox' && state.sandboxFree) || state.money >= def.cost;
+      const ok = valid && canAfford;
+
+      ctx.fillStyle = ok ? pal.previewOkBg : pal.previewBadBg;
+      ctx.strokeStyle = ok ? pal.previewOkLine : pal.previewBadLine;
+      ctx.lineWidth = 2;
+      ctx.fillRect(hoverGrid.gx * TILE_SIZE, hoverGrid.gy * TILE_SIZE, sz.w * TILE_SIZE, sz.h * TILE_SIZE);
+      ctx.strokeRect(hoverGrid.gx * TILE_SIZE, hoverGrid.gy * TILE_SIZE, sz.w * TILE_SIZE, sz.h * TILE_SIZE);
+
+      if (def.ports.length > 0) {
+        for (const p of def.ports) {
+          const tp = transformPort(def, p, buildRot, buildFlip);
+          const pcx = (hoverGrid.gx + tp.lx) * TILE_SIZE + TILE_SIZE / 2 + DIRS[tp.dir].dx * (TILE_SIZE / 2 - 4);
+          const pcy = (hoverGrid.gy + tp.ly) * TILE_SIZE + TILE_SIZE / 2 + DIRS[tp.dir].dy * (TILE_SIZE / 2 - 4);
+          ctx.save();
+          ctx.translate(pcx, pcy);
+          ctx.rotate(tp.dir * Math.PI / 2);
+          ctx.fillStyle = tp.type === 'out' ? pal.portOut : pal.portIn;
+          ctx.beginPath();
+          if (tp.type === 'out') { ctx.moveTo(-4, -5); ctx.lineTo(5, 0); ctx.lineTo(-4, 5); }
+          else { ctx.moveTo(5, -5); ctx.lineTo(-4, 0); ctx.lineTo(5, 5); }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      } else if (def.kind === 'belt' || def.kind === 'splitter' || def.kind === 'merger' || def.kind === 'filter') {
+        const cx = hoverGrid.gx * TILE_SIZE + TILE_SIZE / 2;
+        const cy = hoverGrid.gy * TILE_SIZE + TILE_SIZE / 2;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(buildRot * Math.PI / 2);
+        ctx.fillStyle = pal.ink;
+        ctx.beginPath();
+        ctx.moveTo(-6, -7); ctx.lineTo(8, 0); ctx.lineTo(-6, 7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (hoverGrid && activeTool === 'demolish') {
+      ctx.fillStyle = pal.previewBadBg;
+      ctx.strokeStyle = pal.previewBadLine;
+      ctx.lineWidth = 2;
+      ctx.fillRect(hoverGrid.gx * TILE_SIZE, hoverGrid.gy * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+      ctx.strokeRect(hoverGrid.gx * TILE_SIZE, hoverGrid.gy * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+    }
+
+    ctx.restore();
+  }
+
+  function renderMinimap() {
+    const pal = getPalette();
+    const mw = miniCanvas.width;
+    const mh = miniCanvas.height;
+    miniCtx.fillStyle = pal.bg;
+    miniCtx.fillRect(0, 0, mw, mh);
+
+    const scale = 2.0;
+    const camGx = state.camera.x / TILE_SIZE;
+    const camGy = state.camera.y / TILE_SIZE;
+    const ox = mw / 2 - camGx * scale;
+    const oy = mh / 2 - camGy * scale;
+
+    miniCtx.fillStyle = pal.inkMuted;
+    for (const k in state.belts) {
+      const b = state.belts[k];
+      miniCtx.fillRect(ox + b.x * scale, oy + b.y * scale, scale, scale);
+    }
+
+    const pEff = getPowerStats().eff;
+    for (const id in state.buildings) {
+      const b = state.buildings[id];
+      const issue = getBuildingIssue(b, pEff);
+      miniCtx.fillStyle = issue ? pal.err : pal.ink;
+      miniCtx.fillRect(ox + b.x * scale, oy + b.y * scale, b.w * scale, b.h * scale);
+    }
+
+    const vwTiles = (viewW / state.camera.zoom) / TILE_SIZE;
+    const vhTiles = (viewH / state.camera.zoom) / TILE_SIZE;
+    miniCtx.strokeStyle = pal.ink;
+    miniCtx.lineWidth = 1;
+    miniCtx.strokeRect(mw / 2 - (vwTiles * scale) / 2, mh / 2 - (vhTiles * scale) / 2, vwTiles * scale, vhTiles * scale);
+  }
+
+  // =========================================================================
+  // 7. INPUT HANDLING (Hold & Drag Move, Mouse, Keyboard, Touch, Error Hover)
+  // =========================================================================
+
+  let activeTool = 'select';
+  let buildType = null;
+  let buildRot = 0;
+  let buildFlip = false;
+  let hoverGrid = null;
+  let selectedTarget = null;
+
+  let isPanning = false;
+  let panLast = { x: 0, y: 0 };
+  let spaceDown = false;
+  let isBeltDragging = false;
+  let lastBeltGrid = null;
+  let isDemolishDragging = false;
+
+  // Hold-and-drag to move placed devices
+  let holdTimer = null;
+  let holdCandidate = null; // { building, clientX, clientY, gx, gy }
+  let dragMoveState = { active: false, building: null, offsetGx: 0, offsetGy: 0 };
+
+  let activeTouches = new Map();
+  let lastPinchDist = 0;
+
+  function clearHoldTimer() {
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+  }
+
+  function setTool(tool, type = null) {
+    activeTool = tool;
+    buildType = type;
+    document.getElementById('tool-select').classList.toggle('active', tool === 'select');
+    document.getElementById('tool-demolish').classList.toggle('active', tool === 'demolish');
+    renderShop();
+    updateBuildHint();
+  }
+
+  function updateBuildHint() {
+    const el = document.getElementById('build-hint');
+    if (activeTool === 'build' && buildType) {
+      const def = BUILDINGS[buildType];
+      el.style.display = 'flex';
+      el.innerHTML = `<span>PLACING: <b>${def.name}</b></span><span>$${def.cost}${def.kind === 'belt' ? '/tile' : ''}</span><span>[R] Rotate | [F] Flip | [Right-Click] Cancel</span>`;
+    } else if (activeTool === 'demolish') {
+      el.style.display = 'flex';
+      el.innerHTML = `<span>SELL MODE (100% Exact Refund)</span><span>[Right-Click] Cancel</span>`;
+    } else {
+      el.style.display = 'none';
+    }
+  }
+
+  function rotateBuild() {
+    buildRot = (buildRot + 1) % 4;
+    if (selectedTarget && selectedTarget.kind === 'building') {
+      const b = state.buildings[selectedTarget.id];
+      if (b && b.w === b.h) {
+        b.rot = (b.rot + 1) % 4;
+        autoOrientAround(b.x, b.y, b.w, b.h);
+        updateContextPopup();
+      }
+    }
+    SFX.click();
+  }
+
+  function flipBuild() {
+    buildFlip = !buildFlip;
+    if (selectedTarget && selectedTarget.kind === 'building') {
+      const b = state.buildings[selectedTarget.id];
+      if (b) {
+        b.flip = !b.flip;
+        autoOrientAround(b.x, b.y, b.w, b.h);
+        updateContextPopup();
+      }
+    }
+    SFX.click();
+  }
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  canvas.addEventListener('mousedown', e => {
+    ensureAudio();
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+
+    if (e.button === 1 || (e.button === 0 && spaceDown)) {
+      isPanning = true;
+      panLast = { x: e.clientX, y: e.clientY };
+      return;
+    }
+
+    if (e.button === 2) {
+      if (dragMoveState.active) {
+        dragMoveState.active = false;
+        dragMoveState.building = null;
+        canvas.style.cursor = 'crosshair';
+        return;
+      }
+      if (activeTool !== 'select') setTool('select');
+      else closeContextPopup();
+      return;
+    }
+
+    if (e.button === 0) {
+      const g = screenToGrid(sx, sy);
+      if (activeTool === 'build' && buildType) {
+        if (buildType === 'belt') {
+          isBeltDragging = true;
+          lastBeltGrid = g;
+          placeOrUpdateBelt(g.gx, g.gy, buildRot);
+        } else {
+          placeBuilding(buildType, g.gx, g.gy, buildRot, buildFlip);
+        }
+      } else if (activeTool === 'demolish') {
+        isDemolishDragging = true;
+        demolishAt(g.gx, g.gy);
+      } else {
+        // Select mode: check if pressing on a building to start hold-and-drag
+        const t = state.tiles[key(g.gx, g.gy)];
+        if (t && t.kind === 'building') {
+          const b = state.buildings[t.id];
+          holdCandidate = { building: b, clientX: e.clientX, clientY: e.clientY, gx: g.gx, gy: g.gy };
+          clearHoldTimer();
+          holdTimer = setTimeout(() => {
+            if (holdCandidate) {
+              dragMoveState = {
+                active: true,
+                building: holdCandidate.building,
+                offsetGx: holdCandidate.gx - holdCandidate.building.x,
+                offsetGy: holdCandidate.gy - holdCandidate.building.y
+              };
+              closeContextPopup();
+              canvas.style.cursor = 'grabbing';
+              SFX.pickup();
+              holdCandidate = null;
+            }
+          }, 200);
+        } else {
+          selectAt(g.gx, g.gy, e.clientX, e.clientY);
+        }
+      }
+    }
+  });
+
+  window.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+
+    if (holdCandidate && Math.hypot(e.clientX - holdCandidate.clientX, e.clientY - holdCandidate.clientY) > 6) {
+      // Immediate drag-move if user holds & drags slightly, or cancel if unintended
+      clearHoldTimer();
+      dragMoveState = {
+        active: true,
+        building: holdCandidate.building,
+        offsetGx: holdCandidate.gx - holdCandidate.building.x,
+        offsetGy: holdCandidate.gy - holdCandidate.building.y
+      };
+      closeContextPopup();
+      canvas.style.cursor = 'grabbing';
+      SFX.pickup();
+      holdCandidate = null;
+    }
+
+    if (isPanning) {
+      const dx = e.clientX - panLast.x;
+      const dy = e.clientY - panLast.y;
+      state.camera.x -= dx / state.camera.zoom;
+      state.camera.y -= dy / state.camera.zoom;
+      panLast = { x: e.clientX, y: e.clientY };
+      return;
+    }
+
+    const errTip = document.getElementById('error-tooltip');
+
+    if (sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height) {
+      hoverGrid = screenToGrid(sx, sy);
+      document.getElementById('hud-coords').textContent = `${hoverGrid.gx}, ${hoverGrid.gy}`;
+
+      // Error hover popup
+      const tile = state.tiles[key(hoverGrid.gx, hoverGrid.gy)];
+      if (!dragMoveState.active && tile && tile.kind === 'building') {
+        const b = state.buildings[tile.id];
+        const issue = b ? getBuildingIssue(b, getPowerStats().eff) : null;
+        if (issue) {
+          document.getElementById('err-msg').textContent = issue;
+          errTip.style.left = (e.clientX + 14) + 'px';
+          errTip.style.top = (e.clientY + 14) + 'px';
+          errTip.style.display = 'block';
+        } else {
+          errTip.style.display = 'none';
+        }
+      } else {
+        errTip.style.display = 'none';
+      }
+
+      if (isBeltDragging && lastBeltGrid) {
+        if (hoverGrid.gx !== lastBeltGrid.gx || hoverGrid.gy !== lastBeltGrid.gy) {
+          let cx = lastBeltGrid.gx, cy = lastBeltGrid.gy;
+          while (cx !== hoverGrid.gx || cy !== hoverGrid.gy) {
+            let stepDir = buildRot;
+            if (Math.abs(hoverGrid.gx - cx) >= Math.abs(hoverGrid.gy - cy)) {
+              stepDir = hoverGrid.gx > cx ? 0 : 2;
+            } else {
+              stepDir = hoverGrid.gy > cy ? 1 : 3;
+            }
+            placeOrUpdateBelt(cx, cy, stepDir, true);
+            cx += DIRS[stepDir].dx;
+            cy += DIRS[stepDir].dy;
+            buildRot = stepDir;
+            placeOrUpdateBelt(cx, cy, stepDir, true);
+          }
+          lastBeltGrid = { gx: cx, gy: cy };
+        }
+      } else if (isDemolishDragging) {
+        demolishAt(hoverGrid.gx, hoverGrid.gy);
+      }
+    } else {
+      hoverGrid = null;
+      errTip.style.display = 'none';
+    }
+  });
+
+  window.addEventListener('mouseup', e => {
+    clearHoldTimer();
+    if (dragMoveState.active) {
+      if (hoverGrid) {
+        const gx = hoverGrid.gx - dragMoveState.offsetGx;
+        const gy = hoverGrid.gy - dragMoveState.offsetGy;
+        moveBuilding(dragMoveState.building, gx, gy);
+      }
+      dragMoveState.active = false;
+      dragMoveState.building = null;
+      canvas.style.cursor = 'crosshair';
+    } else if (holdCandidate) {
+      // Short click on building -> inspect
+      selectAt(holdCandidate.gx, holdCandidate.gy, e.clientX, e.clientY);
+      holdCandidate = null;
+    }
+
+    if (isBeltDragging && lastBeltGrid) {
+      autoOrientBelt(lastBeltGrid.gx, lastBeltGrid.gy);
+      autoOrientAround(lastBeltGrid.gx, lastBeltGrid.gy, 1, 1);
+    }
+
+    isPanning = false;
+    isBeltDragging = false;
+    lastBeltGrid = null;
+    isDemolishDragging = false;
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const before = screenToWorld(sx, sy);
+
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    state.camera.zoom = Math.max(0.3, Math.min(2.4, state.camera.zoom * factor));
+
+    const after = screenToWorld(sx, sy);
+    state.camera.x += before.wx - after.wx;
+    state.camera.y += before.wy - after.wy;
+  }, { passive: false });
+
+  // Touch Support (Tap, Hold & Drag Move, Belt Drag, 2-finger Pan & Pinch-to-Zoom)
+  canvas.addEventListener('touchstart', e => {
+    e.preventDefault();
+    ensureAudio();
+    for (const t of e.changedTouches) {
+      activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+    }
+    if (activeTouches.size === 1) {
+      const t = e.changedTouches[0];
+      const rect = canvas.getBoundingClientRect();
+      const g = screenToGrid(t.clientX - rect.left, t.clientY - rect.top);
+      hoverGrid = g;
+      if (activeTool === 'build' && buildType === 'belt') {
+        isBeltDragging = true;
+        lastBeltGrid = g;
+        placeOrUpdateBelt(g.gx, g.gy, buildRot);
+      } else if (activeTool === 'build' && buildType) {
+        placeBuilding(buildType, g.gx, g.gy, buildRot, buildFlip);
+      } else if (activeTool === 'demolish') {
+        isDemolishDragging = true;
+        demolishAt(g.gx, g.gy);
+      } else {
+        const tile = state.tiles[key(g.gx, g.gy)];
+        if (tile && tile.kind === 'building') {
+          const b = state.buildings[tile.id];
+          holdCandidate = { building: b, clientX: t.clientX, clientY: t.clientY, gx: g.gx, gy: g.gy };
+          clearHoldTimer();
+          holdTimer = setTimeout(() => {
+            if (holdCandidate) {
+              dragMoveState = {
+                active: true,
+                building: holdCandidate.building,
+                offsetGx: holdCandidate.gx - holdCandidate.building.x,
+                offsetGy: holdCandidate.gy - holdCandidate.building.y
+              };
+              closeContextPopup();
+              SFX.pickup();
+              holdCandidate = null;
+            }
+          }, 240);
+        } else {
+          panLast = { x: t.clientX, y: t.clientY };
+          isPanning = true;
+          selectAt(g.gx, g.gy, t.clientX, t.clientY);
+        }
+      }
+    } else if (activeTouches.size === 2) {
+      clearHoldTimer();
+      holdCandidate = null;
+      isBeltDragging = false;
+      isPanning = false;
+      const pts = Array.from(activeTouches.values());
+      lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      panLast = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+    }
+    if (activeTouches.size === 1) {
+      const t = e.changedTouches[0];
+      const rect = canvas.getBoundingClientRect();
+      const g = screenToGrid(t.clientX - rect.left, t.clientY - rect.top);
+      hoverGrid = g;
+      if (dragMoveState.active) return;
+
+      if (isBeltDragging && lastBeltGrid && (g.gx !== lastBeltGrid.gx || g.gy !== lastBeltGrid.gy)) {
+        const dx = g.gx - lastBeltGrid.gx;
+        const dy = g.gy - lastBeltGrid.gy;
+        const dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3);
+        placeOrUpdateBelt(lastBeltGrid.gx, lastBeltGrid.gy, dir, true);
+        buildRot = dir;
+        placeOrUpdateBelt(g.gx, g.gy, dir, true);
+        lastBeltGrid = g;
+      } else if (isDemolishDragging) {
+        demolishAt(g.gx, g.gy);
+      } else if (isPanning) {
+        state.camera.x -= (t.clientX - panLast.x) / state.camera.zoom;
+        state.camera.y -= (t.clientY - panLast.y) / state.camera.zoom;
+        panLast = { x: t.clientX, y: t.clientY };
+      }
+    } else if (activeTouches.size === 2) {
+      const pts = Array.from(activeTouches.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      if (lastPinchDist > 0) {
+        const factor = dist / lastPinchDist;
+        state.camera.zoom = Math.max(0.3, Math.min(2.4, state.camera.zoom * factor));
+      }
+      state.camera.x -= (mid.x - panLast.x) / state.camera.zoom;
+      state.camera.y -= (mid.y - panLast.y) / state.camera.zoom;
+      lastPinchDist = dist;
+      panLast = mid;
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', e => {
+    clearHoldTimer();
+    for (const t of e.changedTouches) {
+      activeTouches.delete(t.identifier);
+      if (dragMoveState.active && hoverGrid) {
+        const gx = hoverGrid.gx - dragMoveState.offsetGx;
+        const gy = hoverGrid.gy - dragMoveState.offsetGy;
+        moveBuilding(dragMoveState.building, gx, gy);
+        dragMoveState.active = false;
+        dragMoveState.building = null;
+      } else if (holdCandidate) {
+        selectAt(holdCandidate.gx, holdCandidate.gy, t.clientX, t.clientY);
+        holdCandidate = null;
+      }
+    }
+    if (activeTouches.size === 0) {
+      if (isBeltDragging && lastBeltGrid) {
+        autoOrientBelt(lastBeltGrid.gx, lastBeltGrid.gy);
+        autoOrientAround(lastBeltGrid.gx, lastBeltGrid.gy, 1, 1);
+      }
+      isPanning = false;
+      isBeltDragging = false;
+      isDemolishDragging = false;
+      lastBeltGrid = null;
+      lastPinchDist = 0;
+    }
+  });
+
+  // Minimap click/drag & Recenter
+  let miniDragging = false;
+  function jumpCameraFromMini(e) {
+    const rect = miniCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const scale = 2.0;
+    state.camera.x += ((mx - rect.width / 2) / scale) * TILE_SIZE;
+    state.camera.y += ((my - rect.height / 2) / scale) * TILE_SIZE;
+  }
+  miniCanvas.addEventListener('mousedown', e => { miniDragging = true; jumpCameraFromMini(e); });
+  window.addEventListener('mousemove', e => { if (miniDragging) jumpCameraFromMini(e); });
+  window.addEventListener('mouseup', () => { miniDragging = false; });
+
+  document.getElementById('btn-recenter').onclick = () => {
+    SFX.click();
+    const ids = Object.keys(state.buildings);
+    if (ids.length === 0) {
+      state.camera.x = 0;
+      state.camera.y = 0;
+    } else {
+      let sx = 0, sy = 0;
+      for (const id of ids) {
+        const b = state.buildings[id];
+        sx += (b.x + b.w / 2) * TILE_SIZE;
+        sy += (b.y + b.h / 2) * TILE_SIZE;
+      }
+      state.camera.x = sx / ids.length;
+      state.camera.y = sy / ids.length;
+    }
+    state.camera.zoom = 1.0;
+  };
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.code === 'Space') { e.preventDefault(); spaceDown = true; canvas.style.cursor = 'grab'; }
+    if (e.key === 'p' || e.key === 'P') { state.speed = state.speed === 0 ? 1 : 0; syncSpeedButtons(); SFX.click(); }
+    if (e.key === 'r' || e.key === 'R') rotateBuild();
+    if (e.key === 'f' || e.key === 'F') flipBuild();
+    if (e.key === 'x' || e.key === 'X') setTool('demolish');
+    if (e.key === 'Escape') { setTool('select'); closeContextPopup(); }
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space') { spaceDown = false; canvas.style.cursor = 'crosshair'; }
+  });
+
+  // =========================================================================
+  // 8. SELECTION, CONTEXT POPUP & UPGRADES
+  // =========================================================================
+
+  function selectAt(gx, gy, clientX, clientY) {
+    const k = key(gx, gy);
+    if (state.tiles[k] && state.tiles[k].kind === 'building') {
+      selectedTarget = { kind: 'building', id: state.tiles[k].id };
+      openContextPopup(clientX, clientY);
+      SFX.click();
+      return;
+    }
+    if (state.belts[k]) {
+      selectedTarget = { kind: 'belt', x: gx, y: gy };
+      openContextPopup(clientX, clientY);
+      SFX.click();
+      return;
+    }
+    closeContextPopup();
+  }
+
+  function closeContextPopup() {
+    selectedTarget = null;
+    document.getElementById('context-popup').style.display = 'none';
+  }
+
+  function openContextPopup(clientX, clientY) {
+    const pop = document.getElementById('context-popup');
+    const contRect = document.getElementById('canvas-container').getBoundingClientRect();
+    let left = clientX - contRect.left + 14;
+    let top = clientY - contRect.top - 20;
+    if (left + 275 > contRect.width) left = contRect.width - 280;
+    if (top + 260 > contRect.height) top = contRect.height - 270;
+    pop.style.left = Math.max(10, left) + 'px';
+    pop.style.top = Math.max(10, top) + 'px';
+    pop.style.display = 'flex';
+    updateContextPopup();
+  }
+
+  function updateContextPopup() {
+    if (!selectedTarget) return;
+    const titleEl = document.getElementById('ctx-title');
+    const bodyEl = document.getElementById('ctx-body');
+
+    if (selectedTarget.kind === 'belt') {
+      const belt = state.belts[key(selectedTarget.x, selectedTarget.y)];
+      if (!belt) { closeContextPopup(); return; }
+      titleEl.textContent = `Conveyor Belt (L${belt.level})`;
+      const curSpd = getBeltSpeed(belt).toFixed(2);
+      const nextSpd = (BUILDINGS.belt.speed * (1 + 0.4 * belt.level)).toFixed(2);
+      const upCost = getUpgradeCost('belt', belt.level, 6);
+
+      bodyEl.innerHTML = `
+        <div class="ctx-row"><span>Items on tile</span><span class="ctx-val">${belt.items.length} / 2</span></div>
+        <div class="ctx-upgrade-box">
+          <div class="ctx-row"><span>Speed</span><span class="ctx-val">${curSpd} -> ${nextSpd} t/s</span></div>
+          <button class="btn-solid" id="ctx-btn-upgrade">Upgrade ($${upCost})</button>
+        </div>
+        <div class="ctx-actions">
+          <button class="btn-solid" id="ctx-btn-rot">Rotate</button>
+          <button class="btn-solid" id="ctx-btn-del" style="color:var(--indicator-err)">Sell (100%)</button>
+        </div>
+      `;
+      document.getElementById('ctx-btn-upgrade').onclick = () => {
+        if (spendMoney(upCost)) {
+          belt.level++;
+          belt.invested = (belt.invested || BUILDINGS.belt.cost) + upCost;
+          SFX.upgrade();
+          updateContextPopup();
+        } else { SFX.error(); showToast('Insufficient funds', 'err'); }
+      };
+      document.getElementById('ctx-btn-rot').onclick = () => { belt.dir = (belt.dir + 1) % 4; SFX.click(); };
+      document.getElementById('ctx-btn-del').onclick = () => { demolishAt(belt.x, belt.y); closeContextPopup(); };
+      return;
+    }
+
+    const b = state.buildings[selectedTarget.id];
+    if (!b) { closeContextPopup(); return; }
+    const def = BUILDINGS[b.type];
+    titleEl.textContent = `${def.name} (L${b.level})`;
+
+    let html = '';
+    const issue = getBuildingIssue(b, getPowerStats().eff);
+    if (issue) {
+      html += `<div style="padding:5px 7px;border:1px solid var(--indicator-err);color:var(--indicator-err);font-size:10px;font-family:var(--font-mono);">${issue}</div>`;
+    }
+
+    if (def.kind === 'producer') {
+      const curInt = getProducerInterval(b).toFixed(2);
+      const nextInt = (def.interval / (1 + 0.35 * b.level)).toFixed(2);
+      const upCost = getUpgradeCost('producer', b.level, def.cost);
+      html += `
+        <div class="ctx-row"><span>Produces</span><span class="ctx-val">${ITEMS[def.produces].name} ($${ITEMS[def.produces].value.toFixed(2)})</span></div>
+        <div class="ctx-row"><span>Buffer</span><span class="ctx-val">${b.outBuf.length} / 3</span></div>
+        <div class="ctx-upgrade-box">
+          <div class="ctx-row"><span>Interval</span><span class="ctx-val">${curInt}s -> ${nextInt}s</span></div>
+          <button class="btn-solid" id="ctx-btn-upgrade">Upgrade ($${upCost})</button>
+        </div>
+      `;
+    } else if (def.kind === 'processor') {
+      const recs = Object.values(RECIPES).filter(r => r.machine === b.type);
+      html += `<label style="font-size:10px;color:var(--text-secondary);">Active Recipe:</label>
+        <select class="ctx-select" id="ctx-recipe-sel">
+          ${recs.map(r => {
+            const locked = state.mode === 'normal' && state.level < r.level;
+            return `<option value="${r.id}" ${b.recipeId === r.id ? 'selected' : ''} ${locked ? 'disabled' : ''}>${r.name}${locked ? ` (Lv ${r.level})` : ''}</option>`;
+          }).join('')}
+        </select>`;
+      const rec = RECIPES[b.recipeId];
+      if (rec) {
+        const inStr = Object.entries(rec.inputs).map(([id, q]) => `${q}x ${ITEMS[id].name} (${b.inputBuf[id] || 0})`).join(', ');
+        html += `<div class="ctx-row" style="align-items:flex-start;flex-direction:column;gap:2px;">
+          <span>Inputs:</span><span class="ctx-val" style="font-size:10px;">${inStr}</span>
+        </div>`;
+      }
+      const curSpd = (getProcessorSpeedMult(b) * 100).toFixed(0);
+      const nextSpd = ((1 + 0.35 * b.level) * 100).toFixed(0);
+      const upCost = getUpgradeCost('processor', b.level, def.cost);
+      html += `
+        <div class="ctx-upgrade-box">
+          <div class="ctx-row"><span>Speed</span><span class="ctx-val">${curSpd}% -> ${nextSpd}%</span></div>
+          <button class="btn-solid" id="ctx-btn-upgrade">Upgrade ($${upCost})</button>
+        </div>
+      `;
+    } else if (def.kind === 'storage') {
+      const curCap = getStorageCapacity(b);
+      const nextCap = BUILDINGS.storage.capacity * Math.pow(2, b.level);
+      const upCost = getUpgradeCost('storage', b.level, def.cost);
+      html += `
+        <div class="ctx-row"><span>Stored</span><span class="ctx-val">${b.inventory.length} / ${curCap}</span></div>
+        <div class="ctx-upgrade-box">
+          <div class="ctx-row"><span>Capacity</span><span class="ctx-val">${curCap} -> ${nextCap}</span></div>
+          <button class="btn-solid" id="ctx-btn-upgrade">Upgrade ($${upCost})</button>
+        </div>
+      `;
+    } else if (def.kind === 'splitter') {
+      html += `
+        <label style="font-size:10px;color:var(--text-secondary);">Split Mode:</label>
+        <select class="ctx-select" id="ctx-split-sel">
+          <option value="50/50" ${b.splitMode === '50/50' ? 'selected' : ''}>50/50 Alternating</option>
+          <option value="auto" ${b.splitMode === 'auto' ? 'selected' : ''}>Auto (Least Full)</option>
+        </select>
+      `;
+    } else if (def.kind === 'filter') {
+      html += `
+        <label style="font-size:10px;color:var(--text-secondary);">Forward Item (others go side):</label>
+        <select class="ctx-select" id="ctx-filter-sel">
+          <option value="">All Items (No Filter)</option>
+          ${Object.values(ITEMS).map(it => `<option value="${it.id}" ${b.filterItem === it.id ? 'selected' : ''}>${it.name}</option>`).join('')}
+        </select>
+      `;
+    } else if (def.kind === 'generator') {
+      html += `
+        <div class="ctx-row"><span>Output</span><span class="ctx-val">+${def.powerGen} kW</span></div>
+        <div class="ctx-row"><span>Status</span><span class="ctx-val">${b.active ? 'ACTIVE' : 'NO FUEL'}</span></div>
+      `;
+    }
+
+    html += `
+      <div class="ctx-actions">
+        ${b.w === b.h ? '<button class="btn-solid" id="ctx-btn-rot">Rotate</button>' : ''}
+        <button class="btn-solid" id="ctx-btn-flip">Flip</button>
+        <button class="btn-solid" id="ctx-btn-del" style="color:var(--indicator-err)">Sell (100%)</button>
+      </div>
+    `;
+
+    bodyEl.innerHTML = html;
+
+    const upBtn = document.getElementById('ctx-btn-upgrade');
+    if (upBtn) {
+      upBtn.onclick = () => {
+        const upCost = getUpgradeCost(def.kind, b.level, def.cost);
+        if (spendMoney(upCost)) {
+          b.level++;
+          b.invested = (b.invested || def.cost) + upCost;
+          SFX.upgrade();
+          updateContextPopup();
+        } else { SFX.error(); showToast('Insufficient funds', 'err'); }
+      };
+    }
+    const recSel = document.getElementById('ctx-recipe-sel');
+    if (recSel) {
+      recSel.onchange = e => {
+        b.recipeId = e.target.value;
+        b.inputBuf = {};
+        b.crafting = false;
+        b.progress = 0;
+        SFX.click();
+        updateContextPopup();
+      };
+    }
+    const splitSel = document.getElementById('ctx-split-sel');
+    if (splitSel) splitSel.onchange = e => { b.splitMode = e.target.value; SFX.click(); };
+    const filtSel = document.getElementById('ctx-filter-sel');
+    if (filtSel) filtSel.onchange = e => { b.filterItem = e.target.value || null; SFX.click(); };
+
+    const rotBtn = document.getElementById('ctx-btn-rot');
+    if (rotBtn) rotBtn.onclick = () => { b.rot = (b.rot + 1) % 4; SFX.click(); autoOrientAround(b.x, b.y, b.w, b.h); };
+    document.getElementById('ctx-btn-flip').onclick = () => { b.flip = !b.flip; SFX.click(); autoOrientAround(b.x, b.y, b.w, b.h); };
+    document.getElementById('ctx-btn-del').onclick = () => { demolishAt(b.x, b.y); closeContextPopup(); };
+  }
+
+  document.getElementById('ctx-close').onclick = () => { SFX.click(); closeContextPopup(); };
+
+  // =========================================================================
+  // 9. SHOP UI & DRAG-AND-DROP FROM SHOP (Strict Monochrome SVGs)
+  // =========================================================================
+
+  let activeCat = 'producers';
+
+  function getShopSvg(def) {
+    if (def.kind === 'belt') return `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 9l4 3-4 3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+    if (def.kind === 'splitter') return `<svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 12h16M12 12v8" stroke="currentColor" stroke-width="2"/></svg>`;
+    if (def.kind === 'merger') return `<svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 12h16M12 4v8" stroke="currentColor" stroke-width="2"/></svg>`;
+    if (def.kind === 'filter') return `<svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 7h16l-6 7v5l-4-2v-3z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+    if (def.kind === 'storage') return `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="7" y="12" width="10" height="6" fill="currentColor"/></svg>`;
+    if (def.kind === 'sell') return `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="12" y="16" text-anchor="middle" fill="currentColor" font-family="monospace" font-weight="bold" font-size="13">$</text></svg>`;
+    if (def.kind === 'generator') return `<svg width="24" height="24" viewBox="0 0 24 24"><path d="M13 3L6 13h5l-1 8 7-10h-5z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+    if (def.kind === 'producer') return `<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>`;
+    return `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+  }
+
+  function renderShop() {
+    const catsEl = document.getElementById('shop-cats');
+    catsEl.innerHTML = CATEGORIES.map(c =>
+      `<button class="cat-btn ${activeCat === c.id ? 'active' : ''}" data-cat="${c.id}">${c.label}</button>`
+    ).join('');
+    catsEl.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.onclick = () => { activeCat = btn.dataset.cat; SFX.click(); renderShop(); };
+    });
+
+    const listEl = document.getElementById('shop-list');
+    const items = Object.values(BUILDINGS).filter(b => b.cat === activeCat);
+    listEl.innerHTML = items.map(def => {
+      const locked = state.mode === 'normal' && state.level < def.level;
+      const affordable = (state.mode === 'sandbox' && state.sandboxFree) || state.money >= def.cost;
+      const sel = activeTool === 'build' && buildType === def.id;
+      return `
+        <div class="shop-item ${locked ? 'locked' : ''} ${sel ? 'selected' : ''}" data-type="${def.id}">
+          <div class="shop-icon">${getShopSvg(def)}</div>
+          <div class="shop-info">
+            <div class="shop-name-row">
+              <span class="shop-name">${def.name}</span>
+              <span class="shop-price ${affordable ? '' : 'too-expensive'}">$${def.cost}</span>
+            </div>
+            <div class="shop-desc">${def.desc}</div>
+            <div class="shop-meta">
+              <span>${def.w}x${def.h} | ${def.power ? def.power + 'kW' : (def.powerGen ? '+' + def.powerGen + 'kW' : '0kW')}</span>
+              <span>${locked ? 'LOCKED LV ' + def.level : 'LV ' + def.level}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('.shop-item').forEach(el => {
+      const typeId = el.dataset.type;
+      const def = BUILDINGS[typeId];
+      if (state.mode === 'normal' && state.level < def.level) return;
+
+      el.addEventListener('pointerdown', e => {
+        if (e.button !== 0) return;
+        ensureAudio();
+        SFX.click();
+        setTool('build', typeId);
+
+        const ghost = document.getElementById('drag-ghost');
+        let draggingFromShop = false;
+        const startX = e.clientX, startY = e.clientY;
+
+        const onMove = ev => {
+          if (!draggingFromShop && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 10) {
+            draggingFromShop = true;
+            ghost.style.display = 'block';
+            ghost.textContent = `${def.name} ($${def.cost})`;
+          }
+          if (draggingFromShop) {
+            ghost.style.left = ev.clientX + 'px';
+            ghost.style.top = ev.clientY + 'px';
+            const rect = canvas.getBoundingClientRect();
+            if (ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom) {
+              hoverGrid = screenToGrid(ev.clientX - rect.left, ev.clientY - rect.top);
+            }
+          }
+        };
+
+        const onUp = ev => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          ghost.style.display = 'none';
+          if (draggingFromShop) {
+            const rect = canvas.getBoundingClientRect();
+            if (ev.clientX >= rect.left && ev.clientX <= rect.right && ev.clientY >= rect.top && ev.clientY <= rect.bottom) {
+              const g = screenToGrid(ev.clientX - rect.left, ev.clientY - rect.top);
+              if (def.kind === 'belt') placeOrUpdateBelt(g.gx, g.gy, buildRot);
+              else placeBuilding(typeId, g.gx, g.gy, buildRot, buildFlip);
+            }
+          }
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+    });
+  }
+
+  // =========================================================================
+  // 10. HUD, MISSIONS & SAVE/LOAD MANAGER
+  // =========================================================================
+
+  function updateHUD() {
+    document.getElementById('hud-mode').textContent = state.mode === 'sandbox' ? 'SANDBOX' : 'NORMAL';
+    document.getElementById('hud-money').textContent =
+      (state.mode === 'sandbox' && state.sandboxFree) ? 'UNLIMITED' : `$${state.money.toFixed(2)}`;
+
+    const net = state.stats.incomePerSec - state.stats.expensePerSec;
+    const incEl = document.getElementById('hud-income');
+    incEl.textContent = `${net >= 0 ? '+' : ''}$${net.toFixed(2)}/s`;
+    incEl.className = 'hud-sub ' + (net < 0 ? 'warn' : '');
+
+    document.getElementById('hud-level').textContent = state.mode === 'sandbox' ? 'MAX' : state.level;
+    const xpPct = state.mode === 'sandbox' ? 100 : Math.min(100, (state.xp / xpForLevel(state.level)) * 100);
+    document.getElementById('hud-xp-fill').style.width = xpPct + '%';
+
+    const p = getPowerStats();
+    document.getElementById('hud-power').textContent = `${p.demand} / ${p.capacity} kW`;
+    const effEl = document.getElementById('hud-power-eff');
+    effEl.textContent = `${Math.round(p.eff * 100)}%`;
+    effEl.className = 'hud-sub ' + (p.eff < 1 ? 'warn' : '');
+  }
+
+  function updateMissionUI() {
+    const tracker = document.getElementById('mission-tracker');
+    if (state.mode !== 'normal') {
+      tracker.style.display = 'none';
+      return;
+    }
+    tracker.style.display = 'block';
+    if (state.missionIdx >= MISSIONS.length) {
+      document.getElementById('mission-title').textContent = 'All Objectives Complete';
+      document.getElementById('mission-desc').textContent = 'Expand and optimize your autonomous network!';
+      document.getElementById('mission-prog-text').textContent = 'COMPLETE';
+      document.getElementById('mission-reward').textContent = '';
+      document.getElementById('mission-bar-fill').style.width = '100%';
+      return;
+    }
+    const m = MISSIONS[state.missionIdx];
+    const prog = Math.min(m.target, getMissionProgress(m));
+    document.getElementById('mission-title').textContent = m.title;
+    document.getElementById('mission-desc').textContent = m.desc;
+    document.getElementById('mission-prog-text').textContent = `${prog} / ${m.target}`;
+    document.getElementById('mission-reward').textContent = `+$${m.rewardMoney} | +${m.rewardXp} XP`;
+    document.getElementById('mission-bar-fill').style.width = `${(prog / m.target) * 100}%`;
+  }
+
+  function showToast(msg, kind = 'info') {
+    const wrap = document.getElementById('toast-wrap');
+    const el = document.createElement('div');
+    el.className = `toast ${kind}`;
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 3400);
+  }
+
+  function getSaveIndex() {
+    try { return JSON.parse(localStorage.getItem(SAVE_INDEX_KEY) || '[]'); }
+    catch { return []; }
+  }
+
+  function saveCurrentGame(silent = true) {
+    if (!state) return;
+    const idx = getSaveIndex();
+    const existing = idx.find(s => s.id === state.slotId);
+    const meta = {
+      id: state.slotId,
+      name: state.slotName,
+      mode: state.mode,
+      level: state.level,
+      money: state.money,
+      updatedAt: Date.now()
+    };
+    if (existing) Object.assign(existing, meta);
+    else idx.unshift(meta);
+    localStorage.setItem(SAVE_INDEX_KEY, JSON.stringify(idx));
+    localStorage.setItem(SAVE_DATA_PREFIX + state.slotId, JSON.stringify(state));
+    if (!silent) showToast('Game saved');
+  }
+
+  function loadSlot(slotId) {
+    const raw = localStorage.getItem(SAVE_DATA_PREFIX + slotId);
+    if (!raw) return false;
+    state = JSON.parse(raw);
+    for (const id in state.buildings) {
+      const b = state.buildings[id];
+      if (b.bufferItem && !b.buffer) b.buffer = [b.bufferItem];
+      if (!b.buffer) b.buffer = [];
+    }
+    closeContextPopup();
+    setTool('select');
+    autoOrientAllBelts();
+    syncSpeedButtons();
+    autoOrientAllBelts();
+    renderShop();
+    updateMissionUI();
+    updateHUD();
+    showToast(`Loaded "${state.slotName}"`);
+    return true;
+  }
+
+  function renderSavesModal() {
+    const list = document.getElementById('save-slots-list');
+    const idx = getSaveIndex();
+    list.innerHTML = idx.map(s => `
+      <div class="save-slot ${s.id === state.slotId ? 'current' : ''}">
+        <div>
+          <div style="font-weight:600;color:var(--text-primary);">${s.name}</div>
+          <div class="save-meta">${s.mode.toUpperCase()} | LV ${s.level} | $${Math.floor(s.money)} | ${new Date(s.updatedAt).toLocaleString()}</div>
+        </div>
+        <div class="save-actions">
+          <button class="btn-solid" data-act="load" data-id="${s.id}">Load</button>
+          <button class="btn-solid" data-act="rename" data-id="${s.id}">Rename</button>
+          <button class="btn-solid" data-act="export" data-id="${s.id}">JSON</button>
+          <button class="btn-solid" data-act="del" data-id="${s.id}" style="color:var(--indicator-err)">Del</button>
+        </div>
+      </div>
+    `).join('') || '<div style="color:var(--text-muted);font-size:11px;">No saved slots yet.</div>';
+
+    list.querySelectorAll('button').forEach(btn => {
+      const id = btn.dataset.id;
+      const act = btn.dataset.act;
+      btn.onclick = () => {
+        SFX.click();
+        if (act === 'load') {
+          saveCurrentGame(true);
+          loadSlot(id);
+          document.getElementById('saves-modal').classList.remove('open');
+        } else if (act === 'rename') {
+          const newName = prompt('Rename save slot:', idx.find(x => x.id === id)?.name || '');
+          if (newName && newName.trim()) {
+            const entry = idx.find(x => x.id === id);
+            if (entry) entry.name = newName.trim();
+            localStorage.setItem(SAVE_INDEX_KEY, JSON.stringify(idx));
+            if (state.slotId === id) state.slotName = newName.trim();
+            else {
+              const raw = localStorage.getItem(SAVE_DATA_PREFIX + id);
+              if (raw) { const d = JSON.parse(raw); d.slotName = newName.trim(); localStorage.setItem(SAVE_DATA_PREFIX + id, JSON.stringify(d)); }
+            }
+            renderSavesModal();
+          }
+        } else if (act === 'export') {
+          if (state.slotId === id) saveCurrentGame(true);
+          const raw = localStorage.getItem(SAVE_DATA_PREFIX + id);
+          if (raw) {
+            const blob = new Blob([raw], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `factory_${id}.json`;
+            a.click();
+          }
+        } else if (act === 'del') {
+          if (idx.length <= 1) { SFX.error(); showToast('Cannot delete the only save slot', 'err'); return; }
+          const filtered = idx.filter(x => x.id !== id);
+          localStorage.setItem(SAVE_INDEX_KEY, JSON.stringify(filtered));
+          localStorage.removeItem(SAVE_DATA_PREFIX + id);
+          if (state.slotId === id) loadSlot(filtered[0].id);
+          renderSavesModal();
+        }
+      };
+    });
+  }
+
+  function syncSpeedButtons() {
+    document.querySelectorAll('#speed-controls .btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.speed) === state.speed);
+    });
+  }
+  document.querySelectorAll('#speed-controls .btn').forEach(btn => {
+    btn.onclick = () => { state.speed = Number(btn.dataset.speed); syncSpeedButtons(); SFX.click(); };
+  });
+
+  document.getElementById('tool-select').onclick = () => { setTool('select'); SFX.click(); };
+  document.getElementById('tool-demolish').onclick = () => { setTool('demolish'); SFX.click(); };
+  document.getElementById('btn-rotate').onclick = rotateBuild;
+  document.getElementById('btn-flip').onclick = flipBuild;
+
+  document.getElementById('mission-header').onclick = () => {
+    const body = document.getElementById('mission-body');
+    body.classList.toggle('collapsed');
+    document.getElementById('mission-toggle-icon').textContent = body.classList.contains('collapsed') ? '[+]' : '[-]';
+    SFX.click();
+  };
+
+  document.getElementById('shop-toggle-btn').onclick = () => {
+    const sb = document.getElementById('shop-sidebar');
+    const btn = document.getElementById('shop-toggle-btn');
+    sb.classList.toggle('collapsed');
+    btn.classList.toggle('collapsed');
+    btn.textContent = sb.classList.contains('collapsed') ? '<' : '>';
+    SFX.click();
+    setTimeout(resizeCanvas, 220);
+  };
+
+  document.getElementById('btn-saves').onclick = () => {
+    saveCurrentGame(true);
+    renderSavesModal();
+    document.getElementById('saves-modal').classList.add('open');
+    SFX.click();
+  };
+  document.getElementById('saves-close').onclick = () => { document.getElementById('saves-modal').classList.remove('open'); SFX.click(); };
+
+  document.getElementById('btn-new-normal').onclick = () => {
+    saveCurrentGame(true);
+    const name = document.getElementById('new-save-name').value.trim() || 'New Sector';
+    state = createInitialState('normal', false, name);
+    saveCurrentGame(true);
+    syncSpeedButtons(); renderShop(); updateMissionUI(); updateHUD();
+    document.getElementById('saves-modal').classList.remove('open');
+    SFX.place();
+    showToast(`Started Normal Mode: ${name}`);
+  };
+
+  document.getElementById('btn-new-sandbox').onclick = () => {
+    saveCurrentGame(true);
+    const name = document.getElementById('new-save-name').value.trim() || 'Sandbox Lab';
+    const free = document.getElementById('chk-sandbox-free').checked;
+    state = createInitialState('sandbox', free, name);
+    saveCurrentGame(true);
+    syncSpeedButtons(); renderShop(); updateMissionUI(); updateHUD();
+    document.getElementById('saves-modal').classList.remove('open');
+    SFX.place();
+    showToast(`Started Sandbox Mode: ${name}`);
+  };
+
+  document.getElementById('btn-import-json').onclick = () => document.getElementById('import-file-input').click();
+  document.getElementById('import-file-input').onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (!data.buildings || !data.belts) throw new Error('Invalid save');
+        data.slotId = 'slot_' + Date.now();
+        state = data;
+        saveCurrentGame(true);
+        syncSpeedButtons(); renderShop(); updateMissionUI(); updateHUD(); renderSavesModal();
+        SFX.place();
+        showToast('Imported save successfully');
+      } catch {
+        SFX.error();
+        showToast('Invalid JSON save file', 'err');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  // =========================================================================
+  // 11. MAIN LOOP & INITIALIZATION
+  // =========================================================================
+
+  let lastTime = performance.now();
+  let simAccum = 0;
+  let uiAccum = 0;
+  let saveAccum = 0;
+  const FIXED_DT = 1 / 30;
+
+  function loop(now) {
+    const frameDt = Math.min(0.1, (now - lastTime) / 1000);
+    lastTime = now;
+
+    // Update visual animations (independent of game speed for crisp UI)
+    for (const id in popAnims) {
+      popAnims[id] += frameDt * 5.0;
+      if (popAnims[id] >= 1) delete popAnims[id];
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      floatingTexts[i].life += frameDt;
+      if (floatingTexts[i].life >= floatingTexts[i].maxLife) floatingTexts.splice(i, 1);
+    }
+
+    if (state.speed > 0) {
+      const scaledDt = frameDt * state.speed;
+      animTime += scaledDt;
+      simAccum += scaledDt;
+      let steps = 0;
+      while (simAccum >= FIXED_DT && steps < 12) {
+        simStep(FIXED_DT);
+        simAccum -= FIXED_DT;
+        steps++;
+      }
+    }
+
+    render(now / 1000);
+
+    uiAccum += frameDt;
+    if (uiAccum >= 0.15) {
+      uiAccum = 0;
+      updateHUD();
+      updateMissionUI();
+      renderMinimap();
+      if (selectedTarget) {
+        const pop = document.getElementById('context-popup');
+        const active = document.activeElement;
+        if (!(active && pop.contains(active) && active.tagName === 'SELECT')) {
+          updateContextPopup();
+        }
+      }
+    }
+
+    saveAccum += frameDt;
+    if (saveAccum >= 10) {
+      saveAccum = 0;
+      saveCurrentGame(true);
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  function init() {
+    resizeCanvas();
+    const idx = getSaveIndex();
+    if (idx.length > 0 && loadSlot(idx[0].id)) {
+      // Loaded latest slot
+    } else {
+      state = createInitialState('normal', false, 'Sector Alpha');
+      saveCurrentGame(true);
+    }
+    syncSpeedButtons();
+    autoOrientAllBelts();
+    renderShop();
+    updateMissionUI();
+    updateHUD();
+    requestAnimationFrame(loop);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
