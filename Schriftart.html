@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schriftwerkstatt</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js"></script>
+<style>
+:root{--bg:#f4f1ea;--fg:#1d1b18;--card:#fff;--line:#d9d3c7;--acc:#c2410c;--mut:#7a7367;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17150f;--fg:#f1ece2;--card:#24211a;--line:#3d382d;--acc:#fb923c;--mut:#a39b8a}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color-scheme:light dark}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+h1{font:700 20px Georgia,serif;margin:0 auto 0 0}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.on{outline:2px solid var(--acc)}
+.tabs{display:flex;gap:6px}
+main{padding:14px 16px;max-width:1300px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.draw{display:grid;grid-template-columns:230px auto 1fr;gap:14px;align-items:start}
+@media(max-width:900px){.draw{grid-template-columns:1fr}}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:5px;max-height:70vh;overflow:auto}
+#list button{padding:0;min-height:40px;font-size:18px;position:relative}
+#list button.has::after{content:"";position:absolute;right:4px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+canvas{display:block;max-width:100%}
+#pad{height:min(68vh,640px);aspect-ratio:700/1100;touch-action:none;background:#fffdf8;border:1px solid var(--line);border-radius:12px;margin:auto;cursor:crosshair}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+label{display:flex;gap:8px;align-items:center}
+input[type=range]{flex:1;min-width:120px;height:32px}
+input[type=text],textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{min-height:130px;resize:vertical}
+.big{font:700 42px Georgia,serif}
+.mut{color:var(--mut);font-size:13px}
+.write{display:grid;grid-template-columns:320px 1fr;gap:14px;align-items:start}
+@media(max-width:900px){.write{grid-template-columns:1fr}}
+#sheet{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 18px #0003}
+#prev{width:100%;height:auto;background:#fffdf8;border-radius:10px;border:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none}
+#toast.s{opacity:1}
+</style></head><body>
+<header>
+<h1>✎ Schriftwerkstatt</h1>
+<input id="fname" type="text" value="MeineSchrift" style="width:160px" aria-label="Schriftname">
+<div class="tabs"><button id="t1" class="on">Zeichnen</button><button id="t2">Schreiben</button></div>
+<button class="p" id="dlfont">Schrift laden (.otf)</button>
+</header>
+<main>
+<section id="v1" class="draw">
+ <div class="card"><div class="mut" id="prog"></div><div id="list" style="margin-top:8px"></div></div>
+ <div>
+  <canvas id="pad" width="700" height="1100"></canvas>
+ </div>
+ <div class="card">
+  <div class="row"><span class="big" id="cur">A</span><span class="mut">Zeichne mit Stift oder Finger. Linien zeigen Grundlinie, x-Höhe, Versalhöhe.</span></div>
+  <div class="row"><button id="prevb">‹ Zurück</button><button id="undo">↶ Rückgängig</button><button id="clr">Löschen</button><button class="p" id="next">Weiter ›</button></div>
+  <label>Strichstärke <input type="range" id="w" min="14" max="90" value="38"></label>
+  <label><input type="checkbox" id="auto" checked> Auto-Skalierung &amp; Ausrichtung auf Zeilenhöhe</label>
+  <div class="mut">Mit Auto-Skalierung kannst du jeden Buchstaben beliebig groß zeichnen – Größe, Grundlinie und Abstand werden automatisch angeglichen.</div>
+  <div class="row"><input type="text" id="ptxt" value="Hamburgefonts 123 äöü"></div>
+  <canvas id="prev" width="900" height="150"></canvas>
+  <div class="row"><button id="reset">Alles zurücksetzen</button></div>
+ </div>
+</section>
+<section id="v2" class="write" hidden>
+ <div class="card">
+  <textarea id="txt">Hallo Welt!
+Das ist meine eigene Handschrift.</textarea>
+  <div class="row"><label style="width:100%">Blatt <select id="preset" style="flex:1;min-height:44px">
+   <option value="leer">A4 leer</option><option value="liniert" selected>A4 liniert</option><option value="kariert">A4 kariert</option><option value="punkte">A4 gepunktet</option><option value="brief">A4 Brief (Linien + Rand)</option></select></label></div>
+  <label>Größe <input type="range" id="size" min="30" max="140" value="64"></label>
+  <label>Zeilen <input type="range" id="mult" min="1" max="3" value="1"></label>
+  <label>Farbe <input type="color" id="col" value="#1b2a6b" style="height:40px;width:60px"></label>
+  <label><input type="checkbox" id="withbg"> Blattmuster beim Export mitnehmen</label>
+  <div class="row"><button class="p" id="png">PNG (A4, transparent)</button><button id="svg">SVG (Vektor)</button></div>
+  <div class="mut">Export ohne Hintergrund: transparentes PNG in 2480×3508 px (300 dpi) oder SVG.</div>
+ </div>
+ <div><canvas id="sheet" width="1240" height="1754"></canvas></div>
+</section>
+</main>
+<div id="toast"></div>
+<script>
+const CH="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÄÖÜäöüß0123456789.,!?-:;()\"'&@€+=/";
+const YB=850,SB=60,PW=1240,PH=1754,M=118;
+const $=id=>document.getElementById(id);
+let glyphs={},cfg={w:38,auto:true},cache={},cur=CH[0],pen=false,drawing=null;
+try{const s=JSON.parse(localStorage.getItem('sw1')||'null');if(s){glyphs=s.g||{};Object.assign(cfg,s.c||{})}}catch(e){}
+function persist(){cache={};try{localStorage.setItem('sw1',JSON.stringify({g:glyphs,c:cfg}))}catch(e){}}
+function toast(t){const e=$('toast');e.textContent=t;e.className='s';setTimeout(()=>e.className='',2200)}
+function target(c){
+ if('ÄÖÜ'.includes(c))return[880,0];if(/[A-Z0-9]/.test(c))return[700,0];
+ if('äöüi'.includes(c))return[720,0];if('bdhklß'.includes(c))return[760,0];
+ if(c==='f')return[780,0];if(c==='t')return[620,0];if('gpqy'.includes(c))return[500,-240];
+ if(c==='j')return[720,-240];if(/[a-z]/.test(c))return[500,0];return null}
+function norm(c){
+ if(cache[c])return cache[c];const g=glyphs[c];if(!g||!g.length)return null;
+ const st=g.map(s=>s.map(p=>[p[0],YB-p[1]]));let a=1e9,b=-1e9,x0=1e9,x1=-1e9;
+ st.forEach(s=>s.forEach(p=>{a=Math.min(a,p[1]);b=Math.max(b,p[1]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0])}));
+ const t=cfg.auto?target(c):null,h=b-a;let s=1,sc=t&&h>15;if(sc)s=(t[0]-t[1])/h;
+ const o=st.map(q=>q.map(p=>[(p[0]-x0)*s+SB,sc?t[1]+(p[1]-a)*s:p[1]]));
+ return cache[c]={st:o,adv:(x1-x0)*s+2*SB}}
+function layout(text,size,maxW,lh,x0,y0){
+ const s=size/1000,out=[];let y=y0;
+ for(const para of text.split('\n')){let x=x0;
+  for(const wd of para.split(' ')){
+   let ww=0;for(const c of wd){const n=norm(c);ww+=(n?n.adv:400)*s}
+   if(x>x0&&x+ww>x0+maxW){x=x0;y+=lh}
+   for(const c of wd){const n=norm(c);if(n)out.push({n,x,y,s});x+=(n?n.adv:400)*s}
+   x+=300*s}
+  y+=lh}
+ return out}
+function drawPl(ctx,pl,color){
+ ctx.strokeStyle=ctx.fillStyle=color;ctx.lineCap=ctx.lineJoin='round';
+ for(const g of pl){ctx.lineWidth=cfg.w*g.s;
+  for(const s of g.n.st){const P=s.map(p=>[g.x+p[0]*g.s,g.y-p[1]*g.s]);
+   if(P.length<2){ctx.beginPath();ctx.arc(P[0][0],P[0][1],cfg.w*g.s/2,0,7);ctx.fill();continue}
+   ctx.beginPath();P.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke()}}}
+/* ---------- Zeichnen ---------- */
+const pad=$('pad'),pc=pad.getContext('2d');
+function drawPad(){
+ pc.clearRect(0,0,700,1100);pc.fillStyle='#fffdf8';pc.fillRect(0,0,700,1100);
+ const L=[[780,'Oberlänge','#9bb7d4'],[700,'Versalhöhe','#9bb7d4'],[500,'x-Höhe','#9bb7d4'],[0,'Grundlinie','#c2410c'],[-240,'Unterlänge','#9bb7d4']];
+ pc.font='20px system-ui';pc.lineWidth=2;
+ for(const[v,t,c]of L){pc.strokeStyle=c;pc.setLineDash(v===0?[]:[10,8]);pc.beginPath();pc.moveTo(0,YB-v);pc.lineTo(700,YB-v);pc.stroke();pc.fillStyle=c;pc.fillText(t,8,YB-v-6)}
+ pc.setLineDash([]);pc.strokeStyle=pc.fillStyle='#1d1b18';pc.lineCap=pc.lineJoin='round';pc.lineWidth=cfg.w;
+ for(const s of glyphs[cur]||[]){
+  if(s.length<2){pc.beginPath();pc.arc(s[0][0],s[0][1],cfg.w/2,0,7);pc.fill();continue}
+  pc.beginPath();s.forEach((p,i)=>i?pc.lineTo(p[0],p[1]):pc.moveTo(p[0],p[1]));pc.stroke()}}
+function pt(e){const r=pad.getBoundingClientRect();return[Math.round((e.clientX-r.left)*700/r.width),Math.round((e.clientY-r.top)*1100/r.height)]}
+pad.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='pen')pen=true;if(e.pointerType==='touch'&&pen)return;if(e.buttons&32)return;
+ pad.setPointerCapture(e.pointerId);e.preventDefault();
+ drawing=[pt(e)];(glyphs[cur]=glyphs[cur]||[]).push(drawing);drawPad()});
+pad.addEventListener('pointermove',e=>{if(!drawing||e.pointerType==='touch'&&pen)return;
+ for(const ev of(e.getCoalescedEvents?e.getCoalescedEvents():[e])){const p=pt(ev),l=drawing[drawing.length-1];
+  if(Math.hypot(p[0]-l[0],p[1]-l[1])>4)drawing.push(p)}drawPad()});
+const end=e=>{if(!drawing)return;drawing=null;persist();refresh()};
+pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
+pad.addEventListener('contextmenu',e=>e.preventDefault());
+function refresh(){
+ drawPad();$('cur').textContent=cur;
+ let n=0;document.querySelectorAll('#list button').forEach(b=>{const c=b.textContent,h=glyphs[c]&&glyphs[c].length;if(h)n++;b.classList.toggle('has',!!h);b.classList.toggle('on',c===cur)});
+ $('prog').textContent=n+' von '+CH.length+' Zeichen gezeichnet';preview();if(!$('v2').hidden)sheetDraw()}
+function preview(){const c=$('prev'),x=c.getContext('2d');x.clearRect(0,0,900,150);x.fillStyle='#fffdf8';x.fillRect(0,0,900,150);
+ drawPl(x,layout($('ptxt').value,70,860,90,20,95),'#1d1b18')}
+function go(d){const i=(CH.indexOf(cur)+d+CH.length)%CH.length;cur=CH[i];refresh()}
+[...CH].forEach(c=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>{cur=c;refresh()};$('list').appendChild(b)});
+$('next').onclick=()=>go(1);$('prevb').onclick=()=>go(-1);
+$('undo').onclick=()=>{(glyphs[cur]||[]).pop();persist();refresh()};
+$('clr').onclick=()=>{delete glyphs[cur];persist();refresh()};
+$('reset').onclick=()=>{if(confirm('Alle gezeichneten Zeichen löschen?')){glyphs={};persist();refresh()}};
+$('w').value=cfg.w;$('auto').checked=cfg.auto;
+$('w').oninput=e=>{cfg.w=+e.target.value;persist();refresh()};
+$('auto').onchange=e=>{cfg.auto=e.target.checked;persist();refresh()};
+$('ptxt').oninput=preview;
+/* ---------- Schreiben ---------- */
+const SP={leer:90,liniert:80,kariert:59,punkte:59,brief:80};
+function paper(x,p){
+ x.fillStyle='#fffdf8';x.fillRect(0,0,PW,PH);x.strokeStyle='#a9c2dc';x.lineWidth=1.3;const sp=SP[p];
+ const ln=(a,b,c,d)=>{x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()};
+ if(p==='liniert'||p==='brief')for(let y=M;y<PH-60;y+=sp)ln(0,y,PW,y);
+ if(p==='kariert'){for(let y=0;y<PH;y+=sp)ln(0,y,PW,y);for(let v=0;v<PW;v+=sp)ln(v,0,v,PH)}
+ if(p==='punkte'){x.fillStyle='#9bb0c8';for(let y=sp;y<PH;y+=sp)for(let v=sp;v<PW;v+=sp){x.beginPath();x.arc(v,y,2.4,0,7);x.fill()}}
+ if(p==='brief'){x.strokeStyle='#e08a8a';ln(M-30,0,M-30,PH)}}
+function placement(){const p=$('preset').value,lh=SP[p]*+$('mult').value;
+ return layout($('txt').value,+$('size').value,PW-2*M,lh,M,M+(p==='kariert'||p==='punkte'?lh:lh-4))}
+function sheetDraw(){const x=$('sheet').getContext('2d');paper(x,$('preset').value);drawPl(x,placement(),$('col').value)}
+['txt','preset','size','mult','col'].forEach(i=>$(i).addEventListener('input',sheetDraw));
+function pngBlob(){return new Promise(r=>{const c=document.createElement('canvas');c.width=PW*2;c.height=PH*2;const x=c.getContext('2d');x.scale(2,2);
+ if($('withbg').checked)paper(x,$('preset').value);drawPl(x,placement(),$('col').value);c.toBlob(r,'image/png')})}
+function svgText(){
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 ${PW} ${PH}">`;
+ const col=$('col').value;
+ for(const g of placement())for(const st of g.n.st){
+  const P=st.map(p=>[(g.x+p[0]*g.s).toFixed(1),(g.y-p[1]*g.s).toFixed(1)]);if(P.length<2)P.push([+P[0][0]+0.01,P[0][1]]);
+  s+=`<path d="M${P.map(p=>p.join(' ')).join('L')}" fill="none" stroke="${col}" stroke-width="${(cfg.w*g.s).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`}
+ return new Blob([s+'</svg>'],{type:'image/svg+xml'})}
+async function save(name,data){
+ const d=window.claude&&await claude.use('downloads');if(!d){toast('Download in dieser Ansicht nicht verfügbar');return}
+ try{await d.save({filename:name,data});}catch(e){if(e.code!=='declined')toast('Fehler: '+(e.code||e.message))}}
+$('png').onclick=async()=>save('schrift-text.png',await pngBlob());
+$('svg').onclick=()=>save('schrift-text.svg',svgText());
+/* ---------- Font ---------- */
+function poly(path,P){let a=0;for(let i=0;i<P.length;i++){const q=P[(i+1)%P.length];a+=P[i][0]*q[1]-q[0]*P[i][1]}
+ if(a<0)P=P.slice().reverse();path.moveTo(Math.round(P[0][0]),Math.round(P[0][1]));for(let i=1;i<P.length;i++)path.lineTo(Math.round(P[i][0]),Math.round(P[i][1]));path.close()}
+function buildFont(){
+ const E=()=>new opentype.Path(),gl=[new opentype.Glyph({name:'.notdef',unicode:0,advanceWidth:500,path:E()}),new opentype.Glyph({name:'space',unicode:32,advanceWidth:300,path:E()})];
+ const r=cfg.w/2;
+ for(const c of CH){const n=norm(c);if(!n)continue;const path=E();
+  for(const s of n.st){
+   const circ=p=>poly(path,Array.from({length:12},(_,k)=>[p[0]+r*Math.cos(k*Math.PI/6),p[1]+r*Math.sin(k*Math.PI/6)]));
+   circ(s[0]);
+   for(let i=1;i<s.length;i++){const a=s[i-1],b=s[i],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l*r,ny=dx/l*r;
+    poly(path,[[a[0]+nx,a[1]+ny],[b[0]+nx,b[1]+ny],[b[0]-nx,b[1]-ny],[a[0]-nx,a[1]-ny]]);circ(b)}}
+  gl.push(new opentype.Glyph({name:'uni'+c.codePointAt(0).toString(16).padStart(4,'0').toUpperCase(),unicode:c.codePointAt(0),advanceWidth:Math.round(n.adv),path}))}
+ const nm=($('fname').value||'MeineSchrift').replace(/[^A-Za-z0-9]/g,'')||'MeineSchrift';
+ return{nm,font:new opentype.Font({familyName:nm,styleName:'Regular',unitsPerEm:1000,ascender:850,descender:-250,glyphs:gl})}}
+$('dlfont').onclick=async()=>{
+ if(!Object.keys(glyphs).length){toast('Zeichne zuerst ein paar Buchstaben');return}
+ try{const{nm,font}=buildFont();await save(nm+'.otf',new Blob([font.toArrayBuffer()],{type:'font/otf'}))}catch(e){toast('Fehler beim Erstellen der Schrift')}};
+/* ---------- Tabs ---------- */
+function tab(n){$('v1').hidden=n!==1;$('v2').hidden=n!==2;$('t1').className=n===1?'on':'';$('t2').className=n===2?'on':'';if(n===2)sheetDraw()}
+$('t1').onclick=()=>tab(1);$('t2').onclick=()=>tab(2);
+refresh();
+</script></body></html>
