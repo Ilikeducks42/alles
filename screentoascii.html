@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Screen-to-ASCII Konverter</title>
+    <!-- Tailwind CSS für modernes, responsives UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: JetBrains Mono für gestochen scharfes ASCII-Rendering & Inter für UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Benutzerdefinierte Stile für Schieberegler, Scrollbars und Vollbild-Verhalten */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #09090b;
+            color: #e4e4e7;
+            overflow-x: hidden;
+        }
+
+        .font-mono-ascii {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Custom Range Slider Styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: #27272a;
+            height: 6px;
+            border-radius: 999px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -5px;
+            background-color: #10b981;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.5);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background-color: #34d399;
+        }
+
+        /* Vollbild-Container Anpassungen */
+        #ascii-stage:fullscreen {
+            width: 100vw;
+            height: 100vh;
+            border-radius: 0;
+            border: none;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #ascii-stage:-webkit-full-screen {
+            width: 100vw;
+            height: 100vh;
+            border-radius: 0;
+            border: none;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Subtile Scanline-Überlagerung für Retro-Atmosphäre (optional aktivierbar) */
+        .scanlines {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.18) 50%,
+                rgba(0,0,0,0.18)
+            );
+            background-size: 100% 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 selection:bg-emerald-500 selection:text-zinc-950">
+
+    <!-- Obere Navigations- und Statusleiste -->
+    <header class="border-b border-zinc-800/80 bg-zinc-900/70 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+            <!-- Logo & Titel -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-mono-ascii font-bold text-lg shadow-inner">
+                    @#
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        Screen2ASCII <span class="text-xs font-mono-ascii px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">LIVE</span>
+                    </h1>
+                    <p class="text-xs text-zinc-400 hidden sm:block">Echtzeit-Bildschirmaufnahme &amp; Farbiges ASCII-Rendering</p>
+                </div>
+            </div>
+
+            <!-- Telemetrie & Haupt-Aktionsbuttons -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <!-- FPS & Raster-Anzeige -->
+                <div class="flex items-center gap-3 px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-mono-ascii">
+                    <div class="flex items-center gap-1.5" title="Bilder pro Sekunde">
+                        <span id="status-dot" class="w-2 h-2 rounded-full bg-zinc-600"></span>
+                        <span class="text-zinc-400">FPS:</span>
+                        <span id="fps-counter" class="text-emerald-400 font-bold w-6 text-right">0</span>
+                    </div>
+                    <span class="text-zinc-700">|</span>
+                    <div class="hidden md:flex items-center gap-1.5" title="Aktuelles Zeichenraster (Spalten x Zeilen)">
+                        <span class="text-zinc-400">Raster:</span>
+                        <span id="grid-dimensions" class="text-zinc-200">-- x --</span>
+                    </div>
+                </div>
+
+                <!-- Start / Stop Aufnahme Button -->
+                <button id="btn-toggle-capture" class="px-4 py-2 rounded-xl font-medium text-sm flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white shadow-lg shadow-emerald-950/50 transition-all cursor-pointer">
+                    <svg id="icon-play" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                    </svg>
+                    <svg id="icon-stop" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+                        <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                    </svg>
+                    <span id="btn-capture-text">Bildschirm aufnehmen</span>
+                </button>
+
+                <!-- Vollbild Button -->
+                <button id="btn-fullscreen" class="px-3.5 py-2 rounded-xl font-medium text-sm flex items-center gap-2 bg-zinc-800 hover:bg-zinc-700 active:scale-[0.98] text-zinc-100 border border-zinc-700 transition-all cursor-pointer" title="ASCII-Ausgabe im Vollbildmodus öffnen">
+                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                    <span class="hidden sm:inline">Vollbild</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hauptbereich: Steuerungsleiste & Ausgabe-Bühne -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-4 sm:py-6 flex flex-col gap-4">
+
+        <!-- Benachrichtigungsbanner (für Fehler, iFrame-Hinweise oder Statusmeldungen) -->
+        <div id="alert-box" class="hidden rounded-xl p-4 border text-sm flex items-start justify-between gap-3 transition-all">
+            <div class="flex items-start gap-3">
+                <svg id="alert-icon" class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <div>
+                    <h3 id="alert-title" class="font-semibold">Hinweis</h3>
+                    <p id="alert-message" class="text-xs sm:text-sm opacity-90 mt-0.5 leading-relaxed"></p>
+                </div>
+            </div>
+            <button id="btn-close-alert" class="p-1 rounded-lg hover:bg-white/10 transition-colors cursor-pointer" aria-label="Hinweis schließen">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Kompakte Steuerungsleiste (Einstellungen) -->
+        <section aria-label="ASCII Einstellungen" class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 shadow-xl">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-center">
+                
+                <!-- 1. Auflösung / Schriftgröße -->
+                <div class="flex flex-col gap-1.5 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="ctrl-size" class="font-medium text-zinc-300">Zeichengröße</label>
+                        <span id="val-size" class="font-mono-ascii text-emerald-400 font-semibold">10 px</span>
+                    </div>
+                    <input type="range" id="ctrl-size" min="5" max="24" step="1" value="10" class="w-full">
+                    <div class="flex justify-between text-[10px] text-zinc-500">
+                        <span>Fein (5px)</span>
+                        <span>Grob (24px)</span>
+                    </div>
+                </div>
+
+                <!-- 2. Kontrast -->
+                <div class="flex flex-col gap-1.5 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="ctrl-contrast" class="font-medium text-zinc-300">Kontrast</label>
+                        <span id="val-contrast" class="font-mono-ascii text-emerald-400 font-semibold">115%</span>
+                    </div>
+                    <input type="range" id="ctrl-contrast" min="50" max="250" step="5" value="115" class="w-full">
+                    <div class="flex justify-between text-[10px] text-zinc-500">
+                        <span>Weich</span>
+                        <span>Hart</span>
+                    </div>
+                </div>
+
+                <!-- 3. Helligkeit -->
+                <div class="flex flex-col gap-1.5 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex justify-between items-center text-xs">
+                        <label for="ctrl-brightness" class="font-medium text-zinc-300">Helligkeit</label>
+                        <span id="val-brightness" class="font-mono-ascii text-emerald-400 font-semibold">0</span>
+                    </div>
+                    <input type="range" id="ctrl-brightness" min="-100" max="100" step="5" value="0" class="w-full">
+                    <div class="flex justify-between text-[10px] text-zinc-500">
+                        <span>Dunkler</span>
+                        <span>Heller</span>
+                    </div>
+                </div>
+
+                <!-- 4. Zeichensatz Auswahl -->
+                <div class="flex flex-col gap-1.5 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
+                    <label for="ctrl-charset" class="text-xs font-medium text-zinc-300">Zeichensatz</label>
+                    <select id="ctrl-charset" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                        <option value="standard">Standard ( .:-=+*#%@)</option>
+                        <option value="detailed">Detailliert (70 Stufen)</option>
+                        <option value="blocks">Blöcke ( ░▒▓█)</option>
+                        <option value="matrix">Matrix / Binär ( 01)</option>
+                        <option value="minimal">Minimal ( .oO@)</option>
+                        <option value="slashes">Linien ( /\|-)</option>
+                    </select>
+                </div>
+
+                <!-- 5. Farbmodus -->
+                <div class="flex flex-col gap-1.5 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
+                    <label for="ctrl-colormode" class="text-xs font-medium text-zinc-300">Farbmodus</label>
+                    <select id="ctrl-colormode" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                        <option value="truecolor">Echtfarbe (RGB)</option>
+                        <option value="vibrant">Echtfarbe (Kräftig)</option>
+                        <option value="matrix">Matrix-Grün</option>
+                        <option value="amber">Bernstein (Retro CRT)</option>
+                        <option value="grayscale">Graustufen</option>
+                    </select>
+                </div>
+
+                <!-- 6. Hintergrund & Extras -->
+                <div class="flex flex-col gap-1.5 bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
+                    <div class="flex items-center justify-between">
+                        <label for="ctrl-bgcolor" class="text-xs font-medium text-zinc-300">Hintergrund</label>
+                        <label class="inline-flex items-center gap-1.5 text-[11px] text-zinc-400 cursor-pointer" title="Helligkeitswerte umkehren">
+                            <input type="checkbox" id="ctrl-invert" class="rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-0">
+                            <span>Invertieren</span>
+                        </label>
+                    </div>
+                    <select id="ctrl-bgcolor" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                        <option value="#050505">Tiefschwarz (#050505)</option>
+                        <option value="#18181b">Dunkelgrau (#18181B)</option>
+                        <option value="#021408">Terminal-Grün (#021408)</option>
+                        <option value="#f4f4f5">Hell / Papier (#F4F4F5)</option>
+                    </select>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ASCII Ausgabe-Bühne (Dieser Container geht in den Vollbildmodus) -->
+        <section id="ascii-stage" class="relative flex-1 min-h-[420px] sm:min-h-[540px] bg-[#050505] rounded-2xl border border-zinc-800 overflow-hidden flex items-center justify-center shadow-2xl group">
+            
+            <!-- Haupt-Ausgabe-Canvas für gestochen scharfes, farbiges ASCII -->
+            <canvas id="ascii-canvas" class="block max-w-full max-h-full"></canvas>
+
+            <!-- Optionale dezente Scanline-Überlagerung im Vollbild / Retro-Modus -->
+            <div id="scanline-overlay" class="pointer-events-none absolute inset-0 scanlines opacity-0 transition-opacity duration-300"></div>
+
+            <!-- Platzhalter / Start-Overlay wenn keine Aufnahme aktiv ist -->
+            <div id="placeholder-overlay" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-zinc-950/90 backdrop-blur-sm z-10">
+                <div class="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-4 text-emerald-400 shadow-lg shadow-emerald-950/40">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <h2 class="text-xl sm:text-2xl font-bold text-white mb-2">Bereit für Live ASCII-Streaming</h2>
+                <p class="text-sm text-zinc-400 max-w-md mb-6 leading-relaxed">
+                    Wähle einen Bildschirm, ein Anwendungsfenster oder einen Browser-Tab aus. Das Bild wird lokal in deinem Browser in Echtzeit in farbige ASCII-Zeichen umgewandelt.
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="btn-hero-start" class="px-6 py-3 rounded-xl font-semibold text-sm bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white shadow-lg shadow-emerald-950/60 transition-all flex items-center gap-2 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                        Bildschirmaufnahme starten
+                    </button>
+                    <button id="btn-demo-mode" class="px-5 py-3 rounded-xl font-medium text-sm bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition-all cursor-pointer" title="Testet den ASCII-Renderer mit einer Live-Animation ohne Bildschirmfreigabe">
+                        Demo-Animation testen
+                    </button>
+                </div>
+                <p class="text-xs text-zinc-500 mt-5">
+                    Hinweis: Es werden keine Daten hochgeladen. Die gesamte Verarbeitung erfolgt 100% lokal auf deiner GPU/CPU.
+                </p>
+            </div>
+
+            <!-- Schwebende Vollbild-Steuerung (nur im Vollbildmodus sichtbar, blendet bei Inaktivität aus) -->
+            <div id="fullscreen-hud" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-zinc-900/90 backdrop-blur-md border border-zinc-700/80 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-4 transition-opacity duration-300">
+                <div class="flex items-center gap-2 text-xs font-mono-ascii text-emerald-400">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>VOLLBILD AKTIV</span>
+                </div>
+                <span class="text-zinc-700">|</span>
+                <div class="flex items-center gap-2 text-xs text-zinc-300">
+                    <span>Größe:</span>
+                    <button id="hud-size-down" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold text-white cursor-pointer" title="Feinere Auflösung">-</button>
+                    <span id="hud-size-val" class="font-mono-ascii w-8 text-center">10px</span>
+                    <button id="hud-size-up" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 font-bold text-white cursor-pointer" title="Gröbere Auflösung">+</button>
+                </div>
+                <span class="text-zinc-700">|</span>
+                <button id="btn-exit-fullscreen" class="px-3.5 py-1.5 rounded-xl bg-red-600/90 hover:bg-red-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    Vollbild beenden (ESC)
+                </button>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Versteckte Elemente für die Videoverarbeitung -->
+    <video id="source-video" autoplay playsinline muted class="hidden"></video>
+    <canvas id="sampler-canvas" class="hidden"></canvas>
+
+    <script>
+        /**
+         * Live Screen-to-ASCII Konverter
+         * Architektur:
+         * 1. Capture-Layer: Erfasst den Bildschirm via navigator.mediaDevices.getDisplayMedia()
+         *    (mit integriertem Fallback auf eine flüssige 3D-ähnliche Plasma/Wellen-Demo, falls z.B. in einer Sandbox blockiert).
+         * 2. Sampler-Canvas: Skaliert das Quellvideo auf die exakte Zeichenraster-Größe (Spalten x Zeilen) herunter.
+         *    Dadurch nutzt die Browser-Engine Hardware-Downsampling, und wir müssen pro Frame nur wenige tausend Pixel auslesen!
+         * 3. ASCII-Renderer: Berechnet Luminanz, Kontrast, Helligkeit und Zielfarbe und zeichnet jedes Zeichen
+         *    mit minimalen Canvas-State-Wechseln auf das hochauflösende Ausgabe-Canvas.
+         */
+
+        // --- DOM-Referenzen ---
+        const sourceVideo = document.getElementById('source-video');
+        const samplerCanvas = document.getElementById('sampler-canvas');
+        const samplerCtx = samplerCanvas.getContext('2d', { willReadFrequently: true });
+
+        const asciiStage = document.getElementById('ascii-stage');
+        const asciiCanvas = document.getElementById('ascii-canvas');
+        const asciiCtx = asciiCanvas.getContext('2d', { alpha: false });
+
+        const placeholderOverlay = document.getElementById('placeholder-overlay');
+        const scanlineOverlay = document.getElementById('scanline-overlay');
+        const fullscreenHud = document.getElementById('fullscreen-hud');
+
+        // Buttons & Status
+        const btnToggleCapture = document.getElementById('btn-toggle-capture');
+        const btnHeroStart = document.getElementById('btn-hero-start');
+        const btnDemoMode = document.getElementById('btn-demo-mode');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+        const btnExitFullscreen = document.getElementById('btn-exit-fullscreen');
+        const btnCaptureText = document.getElementById('btn-capture-text');
+        const iconPlay = document.getElementById('icon-play');
+        const iconStop = document.getElementById('icon-stop');
+
+        const statusDot = document.getElementById('status-dot');
+        const fpsCounter = document.getElementById('fps-counter');
+        const gridDimensions = document.getElementById('grid-dimensions');
+
+        // Alert Box
+        const alertBox = document.getElementById('alert-box');
+        const alertTitle = document.getElementById('alert-title');
+        const alertMessage = document.getElementById('alert-message');
+        const btnCloseAlert = document.getElementById('btn-close-alert');
+
+        // Steuerungs-Elemente
+        const ctrlSize = document.getElementById('ctrl-size');
+        const valSize = document.getElementById('val-size');
+        const hudSizeVal = document.getElementById('hud-size-val');
+        const hudSizeDown = document.getElementById('hud-size-down');
+        const hudSizeUp = document.getElementById('hud-size-up');
+
+        const ctrlContrast = document.getElementById('ctrl-contrast');
+        const valContrast = document.getElementById('val-contrast');
+
+        const ctrlBrightness = document.getElementById('ctrl-brightness');
+        const valBrightness = document.getElementById('val-brightness');
+
+        const ctrlCharset = document.getElementById('ctrl-charset');
+        const ctrlColorMode = document.getElementById('ctrl-colormode');
+        const ctrlBgColor = document.getElementById('ctrl-bgcolor');
+        const ctrlInvert = document.getElementById('ctrl-invert');
+
+        // --- Zeichensätze (von dunkel/leer bis hell/dicht) ---
+        const CHARSETS = {
+            standard: " .:-=+*#%@",
+            detailed: " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$",
+            blocks: " ░▒▓█",
+            matrix: " 01",
+            minimal: " .oO@",
+            slashes: " /\\|-"
+        };
+
+        // --- Anwendungszustand ---
+        const state = {
+            isCapturing: false,
+            isDemoMode: false,
+            mediaStream: null,
+            animationFrameId: null,
+            fontSize: 10,
+            contrast: 115,      // in Prozent (100 = neutral)
+            brightness: 0,      // -100 bis +100
+            charsetKey: 'standard',
+            colorMode: 'truecolor',
+            bgColor: '#050505',
+            invert: false,
+            // Performance-Metriken
+            lastFrameTime: performance.now(),
+            frameCount: 0,
+            lastFpsUpdate: performance.now(),
+            demoTime: 0,
+            hudTimeout: null
+        };
+
+        // --- Hilfsfunktionen für Benachrichtigungen ---
+        function showAlert(title, message, type = 'warning') {
+            alertTitle.textContent = title;
+            alertMessage.textContent = message;
+            alertBox.classList.remove('hidden', 'bg-red-950/80', 'border-red-800', 'text-red-200', 'bg-amber-950/80', 'border-amber-800', 'text-amber-200', 'bg-emerald-950/80', 'border-emerald-800', 'text-emerald-200');
+
+            if (type === 'error') {
+                alertBox.classList.add('bg-red-950/80', 'border-red-800', 'text-red-200');
+            } else if (type === 'success') {
+                alertBox.classList.add('bg-emerald-950/80', 'border-emerald-800', 'text-emerald-200');
+            } else {
+                alertBox.classList.add('bg-amber-950/80', 'border-amber-800', 'text-amber-200');
+            }
+        }
+
+        function hideAlert() {
+            alertBox.classList.add('hidden');
+        }
+
+        btnCloseAlert.addEventListener('click', hideAlert);
+
+        // --- Bildschirmaufnahme starten & stoppen ---
+        async function startScreenCapture() {
+            hideAlert();
+
+            // Prüfen, ob die Screen Capture API verfügbar ist
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                showAlert(
+                    'Screen Capture API nicht verfügbar',
+                    'Dein Browser unterstützt getDisplayMedia() nicht oder die Seite wird in einer unsicheren Umgebung (ohne HTTPS) ausgeführt. Du kannst alternativ den Demo-Modus testen.',
+                    'error'
+                );
+                return;
+            }
+
+            try {
+                // Bestehenden Stream/Demo sauber beenden
+                stopCapture(false);
+
+                const stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: {
+                        cursor: "always",
+                        frameRate: { ideal: 60, max: 60 }
+                    },
+                    audio: false
+                });
+
+                state.mediaStream = stream;
+                state.isCapturing = true;
+                state.isDemoMode = false;
+
+                sourceVideo.srcObject = stream;
+                await sourceVideo.play();
+
+                // Reagieren, wenn der Benutzer die Freigabe über die Browser-Leiste beendet
+                const videoTrack = stream.getVideoTracks()[0];
+                if (videoTrack) {
+                    videoTrack.onended = () => {
+                        stopCapture(true);
+                        showAlert('Bildschirmaufnahme beendet', 'Die Bildschirmfreigabe wurde beendet.', 'warning');
+                    };
+                }
+
+                updateUIForActiveState(true);
+                startRenderLoop();
+
+            } catch (err) {
+                console.warn('Bildschirmaufnahme abgebrochen oder blockiert:', err);
+                stopCapture(false);
+
+                if (err.name === 'NotAllowedError') {
+                    showAlert(
+                        'Aufnahme abgebrochen oder verweigert',
+                        'Du hast die Auswahl abgebrochen oder der Browser/iFrame blockiert die Bildschirmaufnahme. Falls du diese App in einer eingebetteten Vorschau (iFrame) nutzt, öffne sie in einem eigenen Browser-Tab oder nutze den Demo-Modus.',
+                        'warning'
+                    );
+                } else {
+                    showAlert(
+                        'Fehler beim Starten der Aufnahme',
+                        `Technische Details: ${err.message || err.name}. Probiere alternativ den Demo-Modus aus.`,
+                        'error'
+                    );
+                }
+            }
+        }
+
+        function startDemoMode() {
+            hideAlert();
+            stopCapture(false);
+            state.isCapturing = true;
+            state.isDemoMode = true;
+            updateUIForActiveState(true);
+            startRenderLoop();
+        }
+
+        function stopCapture(resetOverlay = true) {
+            state.isCapturing = false;
+            state.isDemoMode = false;
+
+            if (state.animationFrameId) {
+                cancelAnimationFrame(state.animationFrameId);
+                state.animationFrameId = null;
+            }
+
+            if (state.mediaStream) {
+                state.mediaStream.getTracks().forEach(track => track.stop());
+                state.mediaStream = null;
+            }
+
+            sourceVideo.srcObject = null;
+            updateUIForActiveState(false, resetOverlay);
+        }
+
+        function updateUIForActiveState(active, showPlaceholder = true) {
+            if (active) {
+                placeholderOverlay.classList.add('hidden');
+                btnToggleCapture.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
+                btnToggleCapture.classList.add('bg-red-600', 'hover:bg-red-500');
+                btnCaptureText.textContent = 'Aufnahme stoppen';
+                iconPlay.classList.add('hidden');
+                iconStop.classList.remove('hidden');
+                statusDot.classList.remove('bg-zinc-600');
+                statusDot.classList.add('bg-emerald-400', 'animate-pulse');
+            } else {
+                if (showPlaceholder) {
+                    placeholderOverlay.classList.remove('hidden');
+                }
+                btnToggleCapture.classList.remove('bg-red-600', 'hover:bg-red-500');
+                btnToggleCapture.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+                btnCaptureText.textContent = 'Bildschirm aufnehmen';
+                iconPlay.classList.remove('hidden');
+                iconStop.classList.add('hidden');
+                statusDot.classList.remove('bg-emerald-400', 'animate-pulse');
+                statusDot.classList.add('bg-zinc-600');
+                fpsCounter.textContent = '0';
+                gridDimensions.textContent = '-- x --';
+            }
+        }
+
+        // --- Vollbild-Verwaltung (Fullscreen API) ---
+        async function toggleFullscreen() {
+            try {
+                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                    if (asciiStage.requestFullscreen) {
+                        await asciiStage.requestFullscreen();
+                    } else if (asciiStage.webkitRequestFullscreen) {
+                        await asciiStage.webkitRequestFullscreen();
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        await document.exitFullscreen();
+                    } else if (document.webkitExitFullscreen) {
+                        await document.webkitExitFullscreen();
+                    }
+                }
+            } catch (err) {
+                showAlert('Vollbild nicht möglich', 'Dein Browser hat den Vollbildmodus blockiert.', 'warning');
+            }
+        }
+
+        function handleFullscreenChange() {
+            const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            if (isFs) {
+                fullscreenHud.classList.remove('hidden');
+                resetHudAutoHide();
+            } else {
+                fullscreenHud.classList.add('hidden');
+                clearTimeout(state.hudTimeout);
+            }
+        }
+
+        function resetHudAutoHide() {
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) return;
+            fullscreenHud.style.opacity = '1';
+            clearTimeout(state.hudTimeout);
+            state.hudTimeout = setTimeout(() => {
+                fullscreenHud.style.opacity = '0.15';
+            }, 2500);
+        }
+
+        document.addEventListener('fullscreenchange', handleFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+        asciiStage.addEventListener('mousemove', resetHudAutoHide);
+        asciiStage.addEventListener('touchstart', resetHudAutoHide, { passive: true });
+
+        // Klick auf das Canvas im Vollbild kann optional auch das HUD einblenden
+        asciiCanvas.addEventListener('click', () => {
+            if (document.fullscreenElement || document.webkitFullscreenElement) {
+                resetHudAutoHide();
+            }
+        });
+
+        // --- Demo-Frame Generator (für Tests ohne Screen Capture) ---
+        function drawDemoFrame(ctx, width, height, t) {
+            const imgData = ctx.createImageData(width, height);
+            const data = imgData.data;
+            const time = t * 0.002;
+
+            for (let y = 0; y < height; y++) {
+                const ny = y / height - 0.5;
+                for (let x = 0; x < width; x++) {
+                    const nx = x / width - 0.5;
+                    const idx = (y * width + x) * 4;
+
+                    // Mehrschichtige Plasma- und Wellen-Interferenz
+                    const v1 = Math.sin(nx * 10 + time);
+                    const v2 = Math.sin(10 * (nx * Math.sin(time / 2) + ny * Math.cos(time / 3)) + time);
+                    const cx = nx + 0.5 * Math.sin(time / 5);
+                    const cy = ny + 0.5 * Math.cos(time / 3);
+                    const v3 = Math.sin(Math.sqrt(100 * (cx * cx + cy * cy) + 1) + time);
+                    const v = (v1 + v2 + v3) / 3;
+
+                    const r = Math.floor((Math.sin(v * Math.PI) * 0.5 + 0.5) * 255);
+                    const g = Math.floor((Math.sin(v * Math.PI + 2.094) * 0.5 + 0.5) * 255);
+                    const b = Math.floor((Math.sin(v * Math.PI + 4.188) * 0.5 + 0.5) * 255);
+
+                    data[idx] = r;
+                    data[idx + 1] = g;
+                    data[idx + 2] = b;
+                    data[idx + 3] = 255;
+                }
+            }
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        // --- Kern-Rendering-Pipeline ---
+        function startRenderLoop() {
+            if (state.animationFrameId) {
+                cancelAnimationFrame(state.animationFrameId);
+            }
+            state.lastFpsUpdate = performance.now();
+            state.frameCount = 0;
+            renderFrame();
+        }
+
+        function renderFrame() {
+            if (!state.isCapturing) return;
+
+            const now = performance.now();
+
+            // 1. Quell-Seitenverhältnis ermitteln
+            let srcWidth = 16;
+            let srcHeight = 9;
+
+            if (!state.isDemoMode) {
+                if (sourceVideo.readyState >= sourceVideo.HAVE_CURRENT_DATA && sourceVideo.videoWidth > 0) {
+                    srcWidth = sourceVideo.videoWidth;
+                    srcHeight = sourceVideo.videoHeight;
+                } else {
+                    state.animationFrameId = requestAnimationFrame(renderFrame);
+                    return;
+                }
+            } else {
+                srcWidth = asciiStage.clientWidth || 1280;
+                srcHeight = asciiStage.clientHeight || 720;
+            }
+
+            // 2. Verfügbaren Platz in der Bühne (oder Vollbildschirm) berechnen
+            const stageWidth = asciiStage.clientWidth;
+            const stageHeight = asciiStage.clientHeight;
+
+            if (stageWidth === 0 || stageHeight === 0) {
+                state.animationFrameId = requestAnimationFrame(renderFrame);
+                return;
+            }
+
+            // Zielgröße unter Beibehaltung des Seitenverhältnisses berechnen
+            const videoAspect = srcWidth / srcHeight;
+            const stageAspect = stageWidth / stageHeight;
+
+            let renderWidth, renderHeight;
+            if (videoAspect > stageAspect) {
+                renderWidth = stageWidth;
+                renderHeight = Math.floor(stageWidth / videoAspect);
+            } else {
+                renderHeight = stageHeight;
+                renderWidth = Math.floor(stageHeight * videoAspect);
+            }
+
+            // 3. Zeichenraster berechnen
+            // Monospace-Zeichen sind ca. 0.6x so breit wie hoch
+            const charHeight = state.fontSize;
+            const charWidth = charHeight * 0.6;
+
+            const cols = Math.max(10, Math.floor(renderWidth / charWidth));
+            const rows = Math.max(6, Math.floor(renderHeight / charHeight));
+
+            // Canvas-Dimensionen exakt an das Raster anpassen für gestochen scharfes Rendering
+            const exactCanvasWidth = Math.floor(cols * charWidth);
+            const exactCanvasHeight = Math.floor(rows * charHeight);
+
+            if (asciiCanvas.width !== exactCanvasWidth || asciiCanvas.height !== exactCanvasHeight) {
+                asciiCanvas.width = exactCanvasWidth;
+                asciiCanvas.height = exactCanvasHeight;
+                gridDimensions.textContent = `${cols} × ${rows}`;
+            }
+
+            if (samplerCanvas.width !== cols || samplerCanvas.height !== rows) {
+                samplerCanvas.width = cols;
+                samplerCanvas.height = rows;
+            }
+
+            // 4. Videobild (oder Demo) auf das winzige Sampler-Canvas zeichnen
+            if (state.isDemoMode) {
+                state.demoTime += 16.6;
+                drawDemoFrame(samplerCtx, cols, rows, state.demoTime);
+            } else {
+                samplerCtx.drawImage(sourceVideo, 0, 0, cols, rows);
+            }
+
+            // 5. Pixeldaten auslesen
+            const imageData = samplerCtx.getImageData(0, 0, cols, rows);
+            const pixels = imageData.data;
+
+            // 6. Hintergrund des Ausgabe-Canvas füllen
+            asciiCtx.fillStyle = state.bgColor;
+            asciiCtx.fillRect(0, 0, exactCanvasWidth, exactCanvasHeight);
+
+            // Schriftart konfigurieren
+            asciiCtx.font = `700 ${charHeight}px "JetBrains Mono", monospace`;
+            asciiCtx.textBaseline = 'top';
+
+            // Zeichensatz & Kontrast-Faktor vorbereiten
+            const charset = CHARSETS[state.charsetKey] || CHARSETS.standard;
+            const maxCharIdx = charset.length - 1;
+            const contrastFactor = (state.contrast / 100);
+            const brightnessOffset = state.brightness;
+            const isLightBg = state.bgColor === '#f4f4f5';
+
+            let lastFillStyle = '';
+
+            // 7. Durch alle Rasterzellen iterieren und ASCII-Zeichen rendern
+            for (let y = 0; y < rows; y++) {
+                const drawY = y * charHeight;
+                const rowOffset = y * cols * 4;
+
+                for (let x = 0; x < cols; x++) {
+                    const idx = rowOffset + x * 4;
+                    let r = pixels[idx];
+                    let g = pixels[idx + 1];
+                    let b = pixels[idx + 2];
+
+                    // Kontrast & Helligkeit anwenden
+                    r = (r - 128) * contrastFactor + 128 + brightnessOffset;
+                    g = (g - 128) * contrastFactor + 128 + brightnessOffset;
+                    b = (b - 128) * contrastFactor + 128 + brightnessOffset;
+
+                    // Werte auf 0..255 begrenzen
+                    r = r < 0 ? 0 : (r > 255 ? 255 : r);
+                    g = g < 0 ? 0 : (g > 255 ? 255 : g);
+                    b = b < 0 ? 0 : (b > 255 ? 255 : b);
+
+                    // Wahrgenommene Helligkeit (Luminanz nach Rec. 709)
+                    let luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+
+                    // Bei hellem Hintergrund oder aktivierter Invertierung Helligkeit umkehren
+                    let effectiveLuma = luma;
+                    if (state.invert || isLightBg) {
+                        effectiveLuma = 255 - luma;
+                    }
+
+                    // Passendes ASCII-Zeichen auswählen
+                    const charIndex = Math.round((effectiveLuma / 255) * maxCharIdx);
+                    const ch = charset[charIndex];
+
+                    // Leerzeichen müssen auf einfarbigem Hintergrund nicht gezeichnet werden -> massiver FPS-Boost!
+                    if (ch === ' ') continue;
+
+                    // Zielfarbe je nach Farbmodus bestimmen
+                    let fillStyle;
+                    if (state.colorMode === 'truecolor') {
+                        fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+                    } else if (state.colorMode === 'vibrant') {
+                        // Sättigung leicht anheben für leuchtendere Farben
+                        const avg = (r + g + b) / 3;
+                        const vr = Math.min(255, Math.max(0, avg + (r - avg) * 1.45)) | 0;
+                        const vg = Math.min(255, Math.max(0, avg + (g - avg) * 1.45)) | 0;
+                        const vb = Math.min(255, Math.max(0, avg + (b - avg) * 1.45)) | 0;
+                        fillStyle = `rgb(${vr},${vg},${vb})`;
+                    } else if (state.colorMode === 'matrix') {
+                        const greenVal = Math.min(255, Math.max(40, luma * 1.2)) | 0;
+                        const highlight = luma > 210 ? ((luma - 210) * 3) | 0 : 0;
+                        fillStyle = `rgb(${highlight},${greenVal},${highlight})`;
+                    } else if (state.colorMode === 'amber') {
+                        const amberR = Math.min(255, Math.max(50, luma * 1.25)) | 0;
+                        const amberG = Math.min(200, Math.max(20, luma * 0.75)) | 0;
+                        fillStyle = `rgb(${amberR},${amberG},0)`;
+                    } else {
+                        // Graustufen
+                        const gray = Math.min(255, Math.max(30, luma)) | 0;
+                        fillStyle = `rgb(${gray},${gray},${gray})`;
+                    }
+
+                    // State-Change nur durchführen, wenn sich die Farbe geändert hat
+                    if (fillStyle !== lastFillStyle) {
+                        asciiCtx.fillStyle = fillStyle;
+                        lastFillStyle = fillStyle;
+                    }
+
+                    asciiCtx.fillText(ch, x * charWidth, drawY);
+                }
+            }
+
+            // 8. FPS-Berechnung aktualisieren
+            state.frameCount++;
+            if (now - state.lastFpsUpdate >= 500) {
+                const fps = Math.round((state.frameCount * 1000) / (now - state.lastFpsUpdate));
+                fpsCounter.textContent = fps;
+                state.frameCount = 0;
+                state.lastFpsUpdate = now;
+            }
+
+            state.animationFrameId = requestAnimationFrame(renderFrame);
+        }
+
+        // --- Event-Listener für UI-Steuerung ---
+        btnToggleCapture.addEventListener('click', () => {
+            if (state.isCapturing) {
+                stopCapture(true);
+            } else {
+                startScreenCapture();
+            }
+        });
+
+        btnHeroStart.addEventListener('click', startScreenCapture);
+        btnDemoMode.addEventListener('click', startDemoMode);
+        btnFullscreen.addEventListener('click', toggleFullscreen);
+        btnExitFullscreen.addEventListener('click', toggleFullscreen);
+
+        // Schriftgröße / Auflösung
+        function updateFontSize(newSize) {
+            const clamped = Math.min(24, Math.max(5, parseInt(newSize, 10)));
+            state.fontSize = clamped;
+            ctrlSize.value = clamped;
+            valSize.textContent = `${clamped} px`;
+            hudSizeVal.textContent = `${clamped}px`;
+        }
+
+        ctrlSize.addEventListener('input', (e) => updateFontSize(e.target.value));
+        hudSizeDown.addEventListener('click', () => updateFontSize(state.fontSize - 1));
+        hudSizeUp.addEventListener('click', () => updateFontSize(state.fontSize + 1));
+
+        // Kontrast
+        ctrlContrast.addEventListener('input', (e) => {
+            state.contrast = parseInt(e.target.value, 10);
+            valContrast.textContent = `${state.contrast}%`;
+        });
+
+        // Helligkeit
+        ctrlBrightness.addEventListener('input', (e) => {
+            state.brightness = parseInt(e.target.value, 10);
+            valBrightness.textContent = state.brightness > 0 ? `+${state.brightness}` : `${state.brightness}`;
+        });
+
+        // Zeichensatz
+        ctrlCharset.addEventListener('change', (e) => {
+            state.charsetKey = e.target.value;
+        });
+
+        // Farbmodus & Scanlines
+        ctrlColorMode.addEventListener('change', (e) => {
+            state.colorMode = e.target.value;
+            // Bei Retro-Modi dezente Scanlines einblenden
+            if (state.colorMode === 'matrix' || state.colorMode === 'amber') {
+                scanlineOverlay.classList.remove('opacity-0');
+                scanlineOverlay.classList.add('opacity-100');
+            } else {
+                scanlineOverlay.classList.remove('opacity-100');
+                scanlineOverlay.classList.add('opacity-0');
+            }
+        });
+
+        // Hintergrundfarbe
+        ctrlBgColor.addEventListener('change', (e) => {
+            state.bgColor = e.target.value;
+            asciiStage.style.backgroundColor = state.bgColor;
+        });
+
+        // Invertieren
+        ctrlInvert.addEventListener('change', (e) => {
+            state.invert = e.target.checked;
+        });
+
+        // Tastenkürzel (F für Vollbild)
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            if (e.key === 'f' || e.key === 'F') {
+                toggleFullscreen();
+            }
+        });
+    </script>
+</body>
+</html>
