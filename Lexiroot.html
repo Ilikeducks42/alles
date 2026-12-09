@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LexiRoot — Live Wort- & Satz-Wurzeldiagramm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-void: #09090b;
+      --bg-surface: #111114;
+      --glass-smoke: rgba(24, 24, 27, 0.56);
+      --glass-smoke-elevated: rgba(32, 32, 36, 0.78);
+      --glass-rim-top: rgba(255, 255, 255, 0.17);
+      --glass-rim-bottom: rgba(255, 255, 255, 0.03);
+      --text-ivory: #f5f5f4;
+      --text-muted: #a1a1aa;
+      --accent-amber: #e5a95c;
+      --accent-amber-soft: rgba(229, 169, 92, 0.22);
+      --branch-idle: rgba(245, 245, 244, 0.16);
+      --branch-active: rgba(229, 169, 92, 0.85);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    html, body {
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      color: var(--text-ivory);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Warmes Graphit-/Kohleschwarz-Atmosphärenfeld (kein KI-Blau/Violett) */
+    .smoke-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(ellipse 75% 55% at 14% 22%, rgba(229, 169, 92, 0.055) 0%, transparent 65%),
+        radial-gradient(ellipse 65% 50% at 86% 78%, rgba(255, 255, 255, 0.035) 0%, transparent 65%),
+        radial-gradient(circle at 50% 50%, #101013 0%, #09090b 100%);
+    }
+
+    /* Feines organisches Film-Grain für haptische Glas-Tiefe */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Echtes Liquid Glass: Mehrschichtige Lichtbrechung + spekulare 1px-Kante */
+    .liquid-glass {
+      position: relative;
+      background: linear-gradient(165deg, rgba(39, 39, 44, 0.58) 0%, rgba(18, 18, 21, 0.68) 100%);
+      backdrop-filter: blur(28px) saturate(155%);
+      -webkit-backdrop-filter: blur(28px) saturate(155%);
+      box-shadow:
+        0 24px 48px -12px rgba(0, 0, 0, 0.72),
+        0 4px 16px -2px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+        inset 0 -1px 0 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .liquid-glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(160deg, var(--glass-rim-top) 0%, rgba(255, 255, 255, 0.04) 45%, var(--glass-rim-bottom) 100%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    /* Animierte Wort-Pills im Wurzeldiagramm */
+    .word-node {
+      position: absolute;
+      left: 0;
+      top: 0;
+      border-radius: 9999px;
+      background: linear-gradient(160deg, rgba(42, 42, 47, 0.66) 0%, rgba(20, 20, 24, 0.76) 100%);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      box-shadow:
+        0 10px 26px -6px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.15),
+        inset 0 -1px 0 0 rgba(255, 255, 255, 0.03);
+      color: var(--text-ivory);
+      will-change: transform, opacity;
+      transition:
+        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        font-size 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.3s ease,
+        box-shadow 0.3s ease;
+    }
+
+    .word-node::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 100%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      transition: background 0.3s ease;
+    }
+
+    .word-node.is-primary {
+      background: linear-gradient(160deg, rgba(54, 48, 40, 0.78) 0%, rgba(24, 22, 20, 0.86) 100%);
+      box-shadow:
+        0 14px 36px -6px rgba(0, 0, 0, 0.75),
+        0 0 28px -6px var(--accent-amber-soft),
+        inset 0 1px 0 0 rgba(229, 169, 92, 0.38);
+    }
+
+    .word-node.is-primary::before {
+      background: linear-gradient(160deg, rgba(229, 169, 92, 0.55) 0%, rgba(255, 255, 255, 0.06) 100%);
+    }
+
+    .word-node:hover {
+      z-index: 45 !important;
+      background: linear-gradient(160deg, rgba(64, 57, 48, 0.85) 0%, rgba(28, 26, 24, 0.9) 100%);
+      box-shadow:
+        0 16px 38px -6px rgba(0, 0, 0, 0.8),
+        0 0 24px -4px rgba(229, 169, 92, 0.32),
+        inset 0 1px 0 0 rgba(229, 169, 92, 0.45);
+    }
+
+    /* Ursprungs-Knoten (Root) */
+    .root-pill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+      will-change: transform;
+    }
+
+    /* SVG-Wurzeläste */
+    .branch-path {
+      fill: none;
+      stroke: var(--branch-idle);
+      stroke-linecap: round;
+      transition:
+        stroke 0.28s ease,
+        stroke-width 0.36s ease,
+        opacity 0.36s ease;
+    }
+
+    .branch-path.is-primary-branch {
+      stroke: rgba(229, 169, 92, 0.42);
+    }
+
+    .branch-path.active {
+      stroke: var(--branch-active) !important;
+      filter: drop-shadow(0 0 6px rgba(229, 169, 92, 0.45));
+    }
+
+    /* Kompakte Mobile-Optimierung */
+    @media (max-width: 640px) {
+      .dock-wrapper {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+        padding-bottom: 0.65rem;
+      }
+    }
+  </style>
+</head>
+<body id="appShell" class="flex flex-col selection:bg-amber-400/25 selection:text-amber-100">
+
+  <div class="smoke-backdrop" aria-hidden="true"></div>
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <!-- Minimaler Header: Nur Wortmarke + dezenter Korpus-Button -->
+  <header class="w-full max-w-[1440px] mx-auto px-4 sm:px-7 pt-3 sm:pt-4 pb-1 flex items-center justify-between z-30 shrink-0">
+    <div class="flex items-center gap-2.5">
+      <span class="w-2 h-2 rounded-full bg-[#e5a95c] shadow-[0_0_10px_rgba(229,169,92,0.75)]"></span>
+      <span class="text-sm sm:text-[15px] font-medium tracking-tight text-stone-100">LexiRoot</span>
+    </div>
+
+    <button id="openTrainModalBtn" type="button" class="liquid-glass w-8 h-8 rounded-full flex items-center justify-center text-stone-300 hover:text-[#e5a95c] transition-colors cursor-pointer" title="Text zum Lernen hinzufügen" aria-label="Text zum Lernen hinzufügen">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+  </header>
+
+  <!-- Vollflächiges animiertes Wurzeldiagramm -->
+  <main class="flex-1 min-h-0 w-full max-w-[1440px] mx-auto px-2 sm:px-6 relative flex flex-col">
+    <div id="treeContainer" class="relative flex-1 min-h-0 w-full overflow-hidden select-none">
+      <!-- SVG Ebene für morphbare kubische Bézier-Äste -->
+      <svg id="treeSvg" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+
+      <!-- Persistente HTML-Knoten für flüssige Spring-Animationen -->
+      <div id="treeNodesLayer" class="absolute inset-0 z-20"></div>
+
+      <!-- Dezenter Leerzustand -->
+      <div id="emptyState" class="hidden absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+        <span class="text-xs text-stone-500 tracking-wide">Keine passende Verzweigung gefunden</span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Reduziertes schwebendes Liquid-Glass-Eingabedock -->
+  <footer class="dock-wrapper w-full max-w-2xl mx-auto px-4 sm:px-6 pb-3 sm:pb-5 pt-1 z-30 shrink-0">
+    <div class="liquid-glass rounded-2xl sm:rounded-[22px] px-3.5 sm:px-4 py-2 sm:py-2.5 flex items-center gap-2.5 transition-shadow focus-within:shadow-[0_24px_52px_-10px_rgba(0,0,0,0.85),0_0_0_1px_rgba(229,169,92,0.32)]">
+
+      <!-- Einzeiliges Eingabefeld mit Live Ghost-Vervollständigung -->
+      <div class="relative flex-1 min-w-0 flex items-center">
+        <div id="ghostOverlay" aria-hidden="true" class="pointer-events-none absolute inset-0 flex items-center text-[15px] sm:text-base font-normal whitespace-pre overflow-hidden text-transparent">
+          <span id="ghostTyped"></span><span id="ghostSuggestion" class="text-stone-500/75"></span>
+        </div>
+        <input
+          id="userInput"
+          type="text"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          value="Ein"
+          placeholder="Wort oder Satz beginnen…"
+          aria-label="Wort oder Satz eingeben"
+          class="relative z-10 w-full bg-transparent text-[15px] sm:text-base font-normal text-stone-100 placeholder:text-stone-500 focus:outline-none"
+        />
+      </div>
+
+      <!-- Unauffälliger Clear-Button (nur sichtbar wenn Text vorhanden) -->
+      <button id="clearInputBtn" type="button" class="w-7 h-7 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-200 hover:bg-white/5 transition-all cursor-pointer shrink-0" title="Eingabe leeren" aria-label="Eingabe leeren">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- Integrierter Übernahme-Trigger (Tab / Tippen) -->
+      <button id="acceptTopBtn" type="button" class="h-8 px-3 rounded-xl bg-[#e5a95c]/15 hover:bg-[#e5a95c]/25 border border-[#e5a95c]/35 text-[#f3c687] text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer shrink-0" title="Top-Vorschlag übernehmen (Tab)">
+        <span id="acceptTopLabel" class="max-w-[96px] sm:max-w-[130px] truncate">Ein</span>
+        <svg class="w-3.5 h-3.5 opacity-80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 10 4 15 9 20"></polyline>
+          <path d="M20 4v7a4 4 0 0 1-4 4H4"></path>
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- Kompaktes Rauchglas-Modal zum Trainieren eigener Texte -->
+  <div id="trainModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+    <div class="liquid-glass rounded-3xl max-w-md w-full p-5 flex flex-col gap-3.5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-medium text-stone-100">Sprachmodell erweitern</h2>
+          <p id="corpusStatsSubtitle" class="text-[11px] text-stone-400 mt-0.5">Aktiver Wortschatz wird geladen…</p>
+        </div>
+        <button id="closeTrainModalBtn" type="button" class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-stone-400 hover:text-stone-200 cursor-pointer" aria-label="Schließen">✕</button>
+      </div>
+
+      <textarea id="customCorpusInput" rows="4" placeholder="Beliebigen deutschen Text einfügen, um neue Wörter und Satzfolgen live zu lernen…" class="w-full rounded-2xl bg-black/45 border border-white/10 p-3 text-sm text-stone-100 placeholder:text-stone-600 focus:outline-none focus:border-[#e5a95c]/50 resize-none"></textarea>
+
+      <div class="flex items-center justify-between gap-2">
+        <span id="trainFeedback" class="text-xs text-[#e5a95c]"></span>
+        <button id="applyTrainBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-medium bg-[#e5a95c] hover:bg-[#ebb671] text-stone-950 transition cursor-pointer">
+          Text lernen
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * LEXIROOT — DEUTSCHES SPRACHMODELL & ANIMIERTES WURZELDIAGRAMM
+     * ============================================================================
+     */
+
+    const BUILTIN_WORD_FREQUENCIES = [
+      ["ein", 98000], ["eine", 92000], ["einer", 76000], ["eines", 68000], ["einem", 66000], ["einen", 74000],
+      ["einfach", 52000], ["einmal", 48000], ["einige", 43000], ["einzigen", 31000], ["einzig", 29000],
+      ["eindruck", 27000], ["einsatz", 26000], ["einführung", 23000], ["einfluss", 24500], ["einkaufen", 22000],
+      ["einsam", 21000], ["einsamkeit", 16500], ["einmalig", 19500], ["einstellung", 21500], ["einladung", 19000],
+      ["einheit", 18500], ["einkommen", 18000], ["einzelnen", 20500], ["einzelne", 19800], ["einverstanden", 17200],
+      ["einrichtung", 17800], ["einschätzen", 14200], ["einschlafen", 15100], ["einzigartig", 18900],
+      ["einwohner", 16800], ["eintritt", 15900], ["einzelheit", 12400], ["einblick", 14800], ["einklang", 11200],
+
+      ["der", 150000], ["die", 148000], ["das", 135000], ["und", 142000], ["in", 128000], ["den", 112000],
+      ["von", 108000], ["zu", 106000], ["mit", 102000], ["sich", 99000], ["des", 95000], ["auf", 94000],
+      ["für", 93000], ["ist", 97000], ["im", 91000], ["dem", 89000], ["nicht", 96000], ["als", 84000],
+      ["auch", 83000], ["es", 92000], ["an", 81000], ["werden", 79000], ["aus", 78000], ["er", 82000],
+      ["hat", 80000], ["dass", 77000], ["sie", 88000], ["nach", 75000], ["wird", 76000], ["bei", 73000],
+      ["um", 71000], ["am", 70000], ["sind", 74000], ["noch", 69000], ["wie", 72000], ["über", 67000],
+      ["so", 68000], ["zum", 65000], ["war", 66000], ["haben", 67500], ["nur", 64000], ["oder", 63500],
+      ["aber", 65500], ["vor", 61000], ["zur", 60000], ["bis", 58000], ["mehr", 59000], ["durch", 57500],
+      ["man", 58500], ["sein", 57000], ["wurde", 56000], ["wenn", 61500], ["ich", 94000], ["du", 62000],
+      ["wir", 73000], ["ihr", 54000], ["uns", 55000], ["euch", 42000], ["mein", 49000], ["dein", 41000],
+
+      ["kann", 64000], ["können", 58000], ["möchte", 47000], ["möchten", 39000], ["muss", 53000], ["müssen", 49000],
+      ["soll", 46000], ["sollte", 44000], ["will", 51000], ["wollen", 47500], ["darf", 38000], ["geht", 52500],
+      ["gehen", 48500], ["kommen", 49500], ["kommt", 50500], ["sehen", 47000], ["sieht", 44500], ["machen", 51500],
+      ["macht", 49000], ["geben", 46500], ["gibt", 55000], ["sagen", 46000], ["sagt", 48000], ["wissen", 45500],
+      ["weiß", 44000], ["finden", 45000], ["findet", 42000], ["bleiben", 41500], ["bleibt", 40500], ["liegen", 39000],
+      ["stehen", 41000], ["steht", 42500], ["arbeiten", 40000], ["lernen", 38500], ["leben", 43500], ["spielen", 37500],
+      ["schreiben", 36500], ["lesen", 36000], ["verstehen", 39500], ["verändern", 34000], ["versuchen", 37000],
+      ["verbessern", 31500], ["verbinden", 32000], ["vergessen", 35000], ["verlieren", 33500], ["vertrauen", 33000],
+
+      ["heute", 54000], ["morgen", 46000], ["gestern", 38000], ["jetzt", 56000], ["immer", 57000], ["wieder", 55500],
+      ["sehr", 58000], ["gut", 56500], ["gute", 49000], ["guten", 47500], ["neu", 46000], ["neue", 48500],
+      ["neuen", 47000], ["groß", 43000], ["große", 45000], ["klein", 41000], ["kleine", 40500], ["schön", 44000],
+      ["schöne", 42500], ["schönen", 41500], ["wichtig", 45500], ["wichtige", 42000], ["schnell", 43500],
+      ["langsam", 34000], ["klar", 41000], ["richtig", 44500], ["falsch", 35000], ["möglich", 43000],
+      ["zeit", 59000], ["jahr", 53000], ["jahre", 51000], ["jahren", 52000], ["tag", 50000], ["tage", 44000],
+      ["menschen", 54500], ["mensch", 45000], ["welt", 51000], ["land", 47000], ["stadt", 46000],
+      ["haus", 45000], ["arbeit", 46500], ["weg", 44500], ["frage", 45000], ["antwort", 39500], ["idee", 41000],
+      ["ziel", 38500], ["erfolg", 37500], ["zukunft", 40500], ["sprache", 36500], ["wort", 38000], ["wörter", 32000],
+      ["satz", 35500], ["gedanken", 34500], ["gefühl", 36000], ["freude", 35000], ["ruhe", 34000], ["licht", 35500],
+      ["wasser", 37000], ["luft", 35000], ["sonne", 36500], ["nacht", 41500], ["abend", 40500], ["kaffee", 33000],
+      ["buch", 36000], ["musik", 37500], ["kunst", 34000], ["natur", 36500], ["technologie", 32500], ["design", 31500]
+    ];
+
+    const BUILTIN_CORPUS_SENTENCES = [
+      "Ich möchte heute gerne einen guten Kaffee trinken und ein neues Buch lesen.",
+      "Ich möchte heute noch viel erledigen und danach etwas Ruhe genießen.",
+      "Ich möchte heute mit dir über unsere neuen Ideen sprechen.",
+      "Ich möchte dir heute zeigen wie einfach dieses System funktioniert.",
+      "Ich bin heute sehr zufrieden mit dem Ergebnis unserer Arbeit.",
+      "Ich habe heute morgen schon einen langen Spaziergang in der Natur gemacht.",
+      "Ich glaube dass wir gemeinsam eine sehr gute Lösung finden werden.",
+      "Ich weiß nicht genau wann der nächste Zug nach Berlin abfährt.",
+      "Es ist wichtig dass wir uns genug Zeit für gute Gedanken nehmen.",
+      "Es ist heute ein wunderschöner Tag mit viel Sonne und klarer Luft.",
+      "Es ist nicht immer einfach den richtigen Weg sofort zu erkennen.",
+      "Es gibt viele Möglichkeiten die Zukunft kreativ zu gestalten.",
+      "Ein guter Anfang ist oft schon die halbe Arbeit auf dem Weg zum Erfolg.",
+      "Ein einzigartiger Eindruck entsteht durch Klarheit und modernes Design.",
+      "Ein kleiner Schritt nach vorn verändert manchmal die gesamte Perspektive.",
+      "Wir können heute zusammen an dem neuen Projekt arbeiten und Ideen sammeln.",
+      "Wir müssen jetzt genau überlegen welche Schritte als nächstes sinnvoll sind.",
+      "Der Mensch sucht immer nach Sinn Verbindung und neuen Erfahrungen im Leben.",
+      "Die Sprache verbindet Menschen über alle Grenzen hinweg miteinander.",
+      "Das Leben besteht aus vielen kleinen Momenten die wir bewusst erleben sollten.",
+      "Heute Abend treffen wir uns in der Stadt zum gemeinsamen Essen.",
+      "Morgen früh beginnt eine neue Woche voller spannender Aufgaben."
+    ];
+
+    class TrieNode {
+      constructor() {
+        this.children = new Map();
+        this.isWord = false;
+        this.word = null;
+        this.freq = 0;
+      }
+    }
+
+    class GermanLanguageEngine {
+      constructor() {
+        this.root = new TrieNode();
+        this.wordCounts = new Map();
+        this.bigrams = new Map();
+        this.trigrams = new Map();
+        this.totalUniqueWords = 0;
+      }
+
+      addWord(rawWord, freq = 1, preserveCase = false) {
+        if (!rawWord) return;
+        const clean = rawWord.replace(/^[^a-zA-ZäöüÄÖÜß]+|[^a-zA-ZäöüÄÖÜß]+$/g, '');
+        if (clean.length < 1 || clean.length > 36) return;
+        if (!/^[a-zA-ZäöüÄÖÜß-]+$/.test(clean)) return;
+
+        const lower = clean.toLowerCase();
+        const prev = this.wordCounts.get(lower);
+        const display = preserveCase ? clean : (prev ? prev.display : clean);
+        const newFreq = (prev ? prev.freq : 0) + freq;
+
+        if (!prev) this.totalUniqueWords++;
+        this.wordCounts.set(lower, { display, freq: newFreq });
+
+        let node = this.root;
+        for (let i = 0; i < lower.length; i++) {
+          const ch = lower[i];
+          if (!node.children.has(ch)) {
+            node.children.set(ch, new TrieNode());
+          }
+          node = node.children.get(ch);
+        }
+        node.isWord = true;
+        node.word = display;
+        node.freq = newFreq;
+      }
+
+      learnText(text, weight = 10) {
+        if (!text || typeof text !== 'string') return 0;
+        const sentences = text.split(/[.!?\n;]+/);
+        let learnedTokens = 0;
+
+        for (const sentence of sentences) {
+          const tokens = sentence
+            .trim()
+            .split(/\s+/)
+            .map(t => t.replace(/^[^a-zA-ZäöüÄÖÜß]+|[^a-zA-ZäöüÄÖÜß]+$/g, ''))
+            .filter(t => t.length > 0 && /^[a-zA-ZäöüÄÖÜß-]+$/.test(t));
+
+          if (tokens.length === 0) continue;
+
+          for (let i = 0; i < tokens.length; i++) {
+            const tok = tokens[i];
+            const isSentenceStart = i === 0;
+            this.addWord(tok, weight * 15, !isSentenceStart);
+            learnedTokens++;
+
+            const w1 = tok.toLowerCase();
+            if (i + 1 < tokens.length) {
+              const w2Raw = tokens[i + 1];
+              const w2 = w2Raw.toLowerCase();
+              this._incrementNgram(this.bigrams, w1, w2Raw, weight);
+
+              if (i + 2 < tokens.length) {
+                const w3Raw = tokens[i + 2];
+                this._incrementNgram(this.trigrams, `${w1} ${w2}`, w3Raw, weight * 1.5);
+              }
+            }
+          }
+        }
+        return learnedTokens;
+      }
+
+      _incrementNgram(map, key, nextWordDisplay, weight) {
+        if (!map.has(key)) map.set(key, new Map());
+        const inner = map.get(key);
+        const lowerNext = nextWordDisplay.toLowerCase();
+        const existing = inner.get(lowerNext);
+        if (existing) {
+          existing.count += weight;
+        } else {
+          inner.set(lowerNext, { display: nextWordDisplay, count: weight });
+        }
+      }
+
+      predictCompletions(prefix, limit = 15) {
+        if (!prefix) return [];
+        const lowerPrefix = prefix.toLowerCase();
+        const startsWithUpper = prefix[0] === prefix[0].toUpperCase() && prefix[0] !== prefix[0].toLowerCase();
+
+        let node = this.root;
+        for (let i = 0; i < lowerPrefix.length; i++) {
+          const ch = lowerPrefix[i];
+          if (!node.children.has(ch)) return [];
+          node = node.children.get(ch);
+        }
+
+        const results = [];
+        const stack = [node];
+        let visited = 0;
+        const MAX_VISIT = 1800;
+
+        while (stack.length > 0 && visited < MAX_VISIT) {
+          const curr = stack.pop();
+          visited++;
+
+          if (curr.isWord && curr.word) {
+            let score = curr.freq;
+            const isExact = curr.word.toLowerCase() === lowerPrefix;
+            if (isExact) {
+              score *= 1.45;
+            } else {
+              const lenDiff = Math.max(0, curr.word.length - lowerPrefix.length);
+              score *= Math.pow(0.95, Math.max(0, lenDiff - 2));
+            }
+
+            let displayWord = curr.word;
+            if (startsWithUpper) {
+              displayWord = displayWord.charAt(0).toUpperCase() + displayWord.slice(1);
+            }
+
+            results.push({
+              key: displayWord.toLowerCase(),
+              word: displayWord,
+              rawFreq: curr.freq,
+              score,
+              isExact
+            });
+          }
+
+          for (const child of curr.children.values()) {
+            stack.push(child);
+          }
+        }
+
+        const dedup = new Map();
+        for (const item of results) {
+          if (!dedup.has(item.key) || dedup.get(item.key).score < item.score) {
+            dedup.set(item.key, item);
+          }
+        }
+
+        const sorted = Array.from(dedup.values())
+          .sort((a, b) => b.score - a.score)
+          .slice(0, limit);
+
+        const totalScore = sorted.reduce((acc, item) => acc + item.score, 0) || 1;
+        return sorted.map(item => ({
+          ...item,
+          probability: Math.max(1, Math.round((item.score / totalScore) * 100))
+        }));
+      }
+
+      predictNextWords(contextWords, limit = 11) {
+        const cleanContext = contextWords
+          .map(w => w.replace(/^[^a-zA-ZäöüÄÖÜß]+|[^a-zA-ZäöüÄÖÜß]+$/g, '').toLowerCase())
+          .filter(Boolean);
+
+        const candidates = new Map();
+
+        if (cleanContext.length >= 2) {
+          const triKey = `${cleanContext[cleanContext.length - 2]} ${cleanContext[cleanContext.length - 1]}`;
+          const triMatches = this.trigrams.get(triKey);
+          if (triMatches) {
+            for (const [k, val] of triMatches.entries()) {
+              candidates.set(k, { word: val.display, score: val.count * 35 });
+            }
+          }
+        }
+
+        if (cleanContext.length >= 1) {
+          const biKey = cleanContext[cleanContext.length - 1];
+          const biMatches = this.bigrams.get(biKey);
+          if (biMatches) {
+            for (const [k, val] of biMatches.entries()) {
+              const prev = candidates.get(k);
+              candidates.set(k, {
+                word: val.display,
+                score: (prev ? prev.score : 0) + val.count * 12
+              });
+            }
+          }
+        }
+
+        if (candidates.size < limit) {
+          const fallbackStarters = [
+            ["und", 85], ["der", 80], ["die", 79], ["das", 75], ["ein", 72],
+            ["eine", 70], ["in", 68], ["mit", 65], ["auf", 62], ["für", 60],
+            ["sehr", 58], ["heute", 56], ["auch", 54], ["nicht", 52], ["gut", 48]
+          ];
+          const lastWord = cleanContext[cleanContext.length - 1] || "";
+          for (const [fw, fscore] of fallbackStarters) {
+            if (fw === lastWord) continue;
+            if (!candidates.has(fw)) {
+              const display = cleanContext.length === 0
+                ? fw.charAt(0).toUpperCase() + fw.slice(1)
+                : fw;
+              candidates.set(fw, { word: display, score: fscore });
+            }
+            if (candidates.size >= limit + 4) break;
+          }
+        }
+
+        const sorted = Array.from(candidates.values())
+          .sort((a, b) => b.score - a.score)
+          .slice(0, limit);
+
+        const totalScore = sorted.reduce((acc, x) => acc + x.score, 0) || 1;
+
+        return sorted.map(item => {
+          const subContext = [...cleanContext, item.word.toLowerCase()];
+          const children = this._predictLevel2(subContext, 2, item.word.toLowerCase());
+          return {
+            key: `s1:${item.word.toLowerCase()}`,
+            word: item.word,
+            score: item.score,
+            probability: Math.max(1, Math.round((item.score / totalScore) * 100)),
+            children
+          };
+        });
+      }
+
+      _predictLevel2(contextLower, count, excludeWord) {
+        const sub = new Map();
+        if (contextLower.length >= 2) {
+          const triKey = `${contextLower[contextLower.length - 2]} ${contextLower[contextLower.length - 1]}`;
+          const triMatches = this.trigrams.get(triKey);
+          if (triMatches) {
+            for (const [k, val] of triMatches.entries()) {
+              if (k !== excludeWord) sub.set(k, { word: val.display, score: val.count * 25 });
+            }
+          }
+        }
+        if (contextLower.length >= 1) {
+          const biKey = contextLower[contextLower.length - 1];
+          const biMatches = this.bigrams.get(biKey);
+          if (biMatches) {
+            for (const [k, val] of biMatches.entries()) {
+              if (k !== excludeWord) {
+                const prev = sub.get(k);
+                sub.set(k, { word: val.display, score: (prev ? prev.score : 0) + val.count * 10 });
+              }
+            }
+          }
+        }
+        if (sub.size < count) {
+          const defaults = ["zu", "und", "sein", "machen", "finden", "leben", "gut"];
+          for (const d of defaults) {
+            if (d !== excludeWord && !sub.has(d)) {
+              sub.set(d, { word: d, score: 15 });
+            }
+            if (sub.size >= count) break;
+          }
+        }
+        return Array.from(sub.values())
+          .sort((a, b) => b.score - a.score)
+          .slice(0, count);
+      }
+    }
+
+    // --- INITIALISIERUNG & ASYNCHRONES LADEN DER WORTDATENBANK ---
+    const engine = new GermanLanguageEngine();
+
+    function seedBuiltinDatabase() {
+      for (const [word, freq] of BUILTIN_WORD_FREQUENCIES) {
+        engine.addWord(word, freq, false);
+      }
+      for (const sentence of BUILTIN_CORPUS_SENTENCES) {
+        engine.learnText(sentence, 18);
+      }
+      updateCorpusSubtitle();
+    }
+
+    function updateCorpusSubtitle() {
+      const el = document.getElementById('corpusStatsSubtitle');
+      if (el) {
+        el.textContent = `${engine.totalUniqueWords.toLocaleString('de-DE')} deutsche Wörter aktiv im Modell`;
+      }
+    }
+
+    async function loadExternalGermanCorpus() {
+      const sources = [
+        'https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/de/de_50k.txt',
+        'https://cdn.jsdelivr.net/gh/hermitdave/FrequencyWords@master/content/2018/de/de_50k.txt'
+      ];
+
+      for (const url of sources) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 9000);
+          const response = await fetch(url, { signal: controller.signal });
+          clearTimeout(timeoutId);
+
+          if (!response.ok) continue;
+          const text = await response.text();
+          const lines = text.split('\n');
+
+          let index = 0;
+          const CHUNK_SIZE = 4000;
+          const MAX_LINES = 35000;
+
+          await new Promise(resolve => {
+            function processChunk() {
+              const end = Math.min(index + CHUNK_SIZE, lines.length, MAX_LINES);
+              for (; index < end; index++) {
+                const line = lines[index].trim();
+                if (!line) continue;
+                const spaceIdx = line.lastIndexOf(' ');
+                if (spaceIdx === -1) continue;
+                const word = line.slice(0, spaceIdx).trim();
+                const freq = parseInt(line.slice(spaceIdx + 1), 10);
+                if (word && !isNaN(freq) && word.length >= 2) {
+                  engine.addWord(word, Math.max(1, Math.round(freq / 12)), false);
+                }
+              }
+              if (index < Math.min(lines.length, MAX_LINES)) {
+                requestAnimationFrame(processChunk);
+              } else {
+                resolve();
+              }
+            }
+            requestAnimationFrame(processChunk);
+          });
+
+          updateCorpusSubtitle();
+          renderTree();
+          return;
+        } catch (err) {
+          // Nächste Quelle versuchen
+        }
+      }
+    }
+
+    // --- PERSISTENTER KEYED-ANIMATIONS-RENDERER FÜR DAS WURZELDIAGRAMM ---
+    const state = {
+      currentPredictions: [],
+      isSentenceMode: false
+    };
+
+    const userInput = document.getElementById('userInput');
+    const ghostTyped = document.getElementById('ghostTyped');
+    const ghostSuggestion = document.getElementById('ghostSuggestion');
+    const clearInputBtn = document.getElementById('clearInputBtn');
+    const treeContainer = document.getElementById('treeContainer');
+    const treeSvg = document.getElementById('treeSvg');
+    const treeNodesLayer = document.getElementById('treeNodesLayer');
+    const emptyState = document.getElementById('emptyState');
+
+    // Maps für persistente DOM-Knoten und SVG-Pfade (ermöglicht flüssiges Gleiten & Morphing)
+    const activeNodesMap = new Map();    // key -> { el, labelEl, badgeEl, x, y, removingTimer }
+    const activeBranchesMap = new Map(); // key -> { pathEl, x1, y1, x2, y2, animFrame }
+    let rootNodeRecord = null;
+
+    // Offscreen-Canvas zur exakten Textbreiten-Messung (verhindert Überlappungen)
+    const measureCanvas = document.createElement('canvas');
+    const measureCtx = measureCanvas.getContext('2d');
+
+    function estimatePillDimensions(text, fontSize, isPrimary, showBadge) {
+      const weight = isPrimary ? '500' : '400';
+      measureCtx.font = `${weight} ${fontSize}px Inter, -apple-system, BlinkMacSystemFont, sans-serif`;
+      const textWidth = measureCtx.measureText(text).width;
+
+      const padX = isPrimary ? 20 : Math.max(11, fontSize * 0.85);
+      const padY = isPrimary ? 9 : Math.max(5, fontSize * 0.4);
+      const badgeWidth = showBadge ? 36 : 0;
+
+      return {
+        width: Math.ceil(textWidth + padX * 2 + badgeWidth),
+        height: Math.ceil(fontSize * 1.25 + padY * 2)
+      };
+    }
+
+    function buildCubicPathD(x1, y1, x2, y2) {
+      const dx = (x2 - x1) * 0.52;
+      return `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    }
+
+    /**
+     * Interpoliert SVG-Bézier-Äste sanft zwischen altem und neuem Zustand (60fps Morphing)
+     */
+    function animateBranchTo(branchKey, targetX1, targetY1, targetX2, targetY2, strokeWidth, targetOpacity, isPrimary, isNew, delayMs = 0) {
+      let rec = activeBranchesMap.get(branchKey);
+
+      if (!rec) {
+        const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        pathEl.setAttribute('class', `branch-path ${isPrimary ? 'is-primary-branch' : ''}`);
+        pathEl.style.strokeWidth = `${strokeWidth}px`;
+        pathEl.style.opacity = '0';
+
+        // Startet eingezogen am Wurzelpunkt (x1, y1) und wächst organisch zum Zielpunkt
+        const initialD = buildCubicPathD(targetX1, targetY1, targetX1 + 2, targetY1);
+        pathEl.setAttribute('d', initialD);
+        treeSvg.appendChild(pathEl);
+
+        rec = {
+          pathEl,
+          x1: targetX1,
+          y1: targetY1,
+          x2: targetX1 + 2,
+          y2: targetY1,
+          animFrame: null
+        };
+        activeBranchesMap.set(branchKey, rec);
+      } else {
+        rec.pathEl.setAttribute('class', `branch-path ${isPrimary ? 'is-primary-branch' : ''}`);
+        rec.pathEl.style.strokeWidth = `${strokeWidth}px`;
+      }
+
+      if (rec.animFrame) {
+        cancelAnimationFrame(rec.animFrame);
+      }
+
+      const startX1 = rec.x1;
+      const startY1 = rec.y1;
+      const startX2 = rec.x2;
+      const startY2 = rec.y2;
+      const duration = 420;
+      const startTime = performance.now() + delayMs;
+
+      function tick(now) {
+        if (now < startTime) {
+          rec.animFrame = requestAnimationFrame(tick);
+          return;
+        }
+        const rawT = Math.min(1, (now - startTime) / duration);
+        // Cubic Ease-Out für geschmeidige Federbewegung
+        const ease = 1 - Math.pow(1 - rawT, 3);
+
+        rec.x1 = startX1 + (targetX1 - startX1) * ease;
+        rec.y1 = startY1 + (targetY1 - startY1) * ease;
+        rec.x2 = startX2 + (targetX2 - startX2) * ease;
+        rec.y2 = startY2 + (targetY2 - startY2) * ease;
+
+        rec.pathEl.setAttribute('d', buildCubicPathD(rec.x1, rec.y1, rec.x2, rec.y2));
+        rec.pathEl.style.opacity = `${targetOpacity}`;
+
+        if (rawT < 1) {
+          rec.animFrame = requestAnimationFrame(tick);
+        } else {
+          rec.animFrame = null;
+        }
+      }
+
+      rec.animFrame = requestAnimationFrame(tick);
+    }
+
+    function removeBranchSmoothly(branchKey) {
+      const rec = activeBranchesMap.get(branchKey);
+      if (!rec) return;
+      if (rec.animFrame) cancelAnimationFrame(rec.animFrame);
+      rec.pathEl.style.opacity = '0';
+      activeBranchesMap.delete(branchKey);
+      setTimeout(() => {
+        if (rec.pathEl.parentNode) rec.pathEl.remove();
+      }, 360);
+    }
+
+    function upsertRootNode(label, x, y, maxWidth) {
+      if (!rootNodeRecord) {
+        const el = document.createElement('div');
+        el.className = 'liquid-glass root-pill z-30 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full flex items-center gap-2 pointer-events-none';
+        el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(0.85)`;
+        el.style.opacity = '0';
+
+        const dot = document.createElement('span');
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#e5a95c] shrink-0 shadow-[0_0_8px_rgba(229,169,92,0.85)]';
+
+        const span = document.createElement('span');
+        span.className = 'text-xs sm:text-sm font-medium truncate text-stone-100';
+
+        el.appendChild(dot);
+        el.appendChild(span);
+        treeNodesLayer.appendChild(el);
+
+        rootNodeRecord = { el, span };
+        requestAnimationFrame(() => {
+          el.style.opacity = '1';
+          el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(1)`;
+        });
+      }
+
+      rootNodeRecord.span.textContent = label;
+      rootNodeRecord.el.style.maxWidth = `${maxWidth}px`;
+      rootNodeRecord.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(1)`;
+    }
+
+    /**
+     * Erzeugt oder aktualisiert einen persistenten Wort-Knoten mit weicher Positionstransition
+     */
+    function upsertCandidateNode({
+      nodeKey,
+      branchKeys,
+      text,
+      probability,
+      x,
+      y,
+      originX,
+      originY,
+      maxWidth,
+      fontSize,
+      opacity,
+      isPrimary,
+      delayMs,
+      onClick
+    }) {
+      let rec = activeNodesMap.get(nodeKey);
+      const isNew = !rec;
+
+      if (isNew) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'word-node flex items-center gap-1.5 cursor-pointer whitespace-nowrap';
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'truncate';
+        btn.appendChild(labelSpan);
+
+        const badgeSpan = document.createElement('span');
+        badgeSpan.className = 'text-[10px] font-medium px-1.5 py-0.2 rounded-full shrink-0 transition-colors';
+        btn.appendChild(badgeSpan);
+
+        // Startposition am Ursprung (Root-Knoten) für organisches Herauswachsen
+        btn.style.transform = `translate3d(${originX}px, ${originY}px, 0) translate(-50%, -50%) scale(0.55)`;
+        btn.style.opacity = '0';
+
+        treeNodesLayer.appendChild(btn);
+
+        rec = {
+          el: btn,
+          labelSpan,
+          badgeSpan,
+          branchKeys: [],
+          onClick,
+          x: originX,
+          y: originY
+        };
+
+        btn.addEventListener('mouseenter', () => {
+          rec.branchKeys.forEach(bk => {
+            const bRec = activeBranchesMap.get(bk);
+            if (bRec) bRec.pathEl.classList.add('active');
+          });
+        });
+
+        btn.addEventListener('mouseleave', () => {
+          rec.branchKeys.forEach(bk => {
+            const bRec = activeBranchesMap.get(bk);
+            if (bRec) bRec.pathEl.classList.remove('active');
+          });
+        });
+
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (rec.onClick) rec.onClick();
+        });
+
+        activeNodesMap.set(nodeKey, rec);
+      }
+
+      // Falls der Knoten gerade am Ausblenden war, wieder reaktivieren
+      if (rec.removingTimer) {
+        clearTimeout(rec.removingTimer);
+        rec.removingTimer = null;
+      }
+
+      rec.onClick = onClick;
+      rec.branchKeys = branchKeys;
+      rec.x = x;
+      rec.y = y;
+
+      rec.el.classList.toggle('is-primary', isPrimary);
+      rec.el.style.zIndex = isPrimary ? '35' : '25';
+      rec.el.style.fontSize = `${fontSize}px`;
+      rec.el.style.maxWidth = `${Math.max(76, maxWidth)}px`;
+      rec.el.style.padding = isPrimary
+        ? '8px 18px'
+        : `${Math.max(4.5, fontSize * 0.36)}px ${Math.max(10, fontSize * 0.82)}px`;
+
+      rec.labelSpan.textContent = text;
+
+      if (probability !== null) {
+        rec.badgeSpan.style.display = 'inline-block';
+        rec.badgeSpan.textContent = `${probability}%`;
+        rec.badgeSpan.className = `text-[10px] font-medium px-1.5 py-0.2 rounded-full shrink-0 ${
+          isPrimary
+            ? 'bg-[#e5a95c]/20 text-[#f3c687]'
+            : 'bg-white/8 text-stone-400'
+        }`;
+      } else {
+        rec.badgeSpan.style.display = 'none';
+      }
+
+      // Zielposition setzen (bei neuen Knoten nach einem Frame für CSS-Transition)
+      const applyTargetTransform = () => {
+        rec.el.style.transitionDelay = `${delayMs}ms`;
+        rec.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(1)`;
+        rec.el.style.opacity = `${opacity}`;
+      };
+
+      if (isNew) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(applyTargetTransform);
+        });
+      } else {
+        applyTargetTransform();
+      }
+    }
+
+    function removeNodeSmoothly(nodeKey, targetX, targetY) {
+      const rec = activeNodesMap.get(nodeKey);
+      if (!rec) return;
+      activeNodesMap.delete(nodeKey);
+
+      rec.el.style.transitionDelay = '0ms';
+      rec.el.style.pointerEvents = 'none';
+      rec.el.style.opacity = '0';
+      rec.el.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%) scale(0.75)`;
+
+      rec.removingTimer = setTimeout(() => {
+        if (rec.el.parentNode) rec.el.remove();
+      }, 380);
+    }
+
+    /**
+     * Haupt-Layout- & Animationsschleife für das Wurzeldiagramm
+     */
+    function renderTree() {
+      const raw = userInput.value;
+      const rect = treeContainer.getBoundingClientRect();
+      const width = Math.max(280, rect.width);
+      const height = Math.max(170, rect.height);
+
+      treeSvg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+      // Clear-Button Sichtbarkeit
+      clearInputBtn.style.opacity = raw.length > 0 ? '1' : '0';
+      clearInputBtn.style.pointerEvents = raw.length > 0 ? 'auto' : 'none';
+
+      const endsWithSpace = /\s$/.test(raw);
+      const words = raw.trim().split(/\s+/).filter(Boolean);
+
+      let rootLabel = '';
+      let predictions = [];
+      let isSentenceMode = false;
+
+      if (words.length === 0) {
+        rootLabel = 'Satzbeginn';
+        predictions = engine.predictNextWords([], 11);
+        isSentenceMode = true;
+      } else if (endsWithSpace) {
+        rootLabel = words.slice(-2).join(' ');
+        predictions = engine.predictNextWords(words, 11);
+        isSentenceMode = true;
+      } else {
+        const activeFragment = words[words.length - 1];
+        rootLabel = activeFragment;
+        predictions = engine.predictCompletions(activeFragment, 15);
+        isSentenceMode = false;
+      }
+
+      state.isSentenceMode = isSentenceMode;
+      state.currentPredictions = predictions;
+
+      if (predictions.length === 0) {
+        emptyState.classList.remove('hidden');
+        updateGhostText(raw, '');
+        document.getElementById('acceptTopLabel').textContent = '—';
+
+        // Alle aktiven Knoten & Äste sanft ausblenden
+        for (const key of Array.from(activeNodesMap.keys())) {
+          removeNodeSmoothly(key, width * 0.2, height * 0.5);
+        }
+        for (const key of Array.from(activeBranchesMap.keys())) {
+          removeBranchSmoothly(key);
+        }
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      const topItem = predictions[0];
+      document.getElementById('acceptTopLabel').textContent = topItem.word;
+
+      // Ghost-Text im schwebenden Dock aktualisieren
+      if (!isSentenceMode && !endsWithSpace && words.length > 0) {
+        const lastFrag = words[words.length - 1];
+        if (topItem.word.toLowerCase().startsWith(lastFrag.toLowerCase())) {
+          updateGhostText(raw, topItem.word.slice(lastFrag.length));
+        } else {
+          updateGhostText(raw, '');
+        }
+      } else {
+        const prefixSpace = endsWithSpace || raw.length === 0 ? '' : ' ';
+        updateGhostText(raw, prefixSpace + topItem.word);
+      }
+
+      // --- 1. HORIZONTALE SPALTEN-GEOMETRIE ---
+      const isCompact = width < 640;
+      const isShort = height < 310;
+
+      const rootFontSize = isCompact ? 13 : 14.5;
+      const maxRootWidth = Math.min(isCompact ? 115 : 170, width * 0.27);
+      const rootDim = estimatePillDimensions(rootLabel, rootFontSize, true, false);
+      const actualRootW = Math.min(maxRootWidth, rootDim.width);
+
+      const leftMargin = isCompact ? 14 : 32;
+      const rightMargin = isCompact ? 14 : 32;
+      const rootX = leftMargin + actualRootW * 0.5;
+      const rootRightEdge = rootX + actualRootW * 0.5;
+      const rootY = height * 0.5;
+
+      upsertRootNode(rootLabel, rootX, rootY, actualRootW);
+
+      const showLevel2 = isSentenceMode && width >= 440;
+
+      const basePrimaryFont = isCompact ? (isShort ? 15.5 : 18) : 23;
+      const baseSecondaryFont = isCompact ? (isShort ? 11.5 : 13) : 16.5;
+      const minFontSize = isCompact ? 10.5 : 11.5;
+
+      const topShowBadge = !isShort;
+      const topDim = estimatePillDimensions(topItem.word, basePrimaryFont, true, topShowBadge);
+      const minHorizontalGap = isCompact ? 26 : 58;
+
+      let col1CenterX;
+      let col2CenterX = width - rightMargin - 55;
+
+      if (showLevel2) {
+        const availForCols = width - rootRightEdge - rightMargin - minHorizontalGap;
+        col1CenterX = rootRightEdge + minHorizontalGap + Math.min(topDim.width * 0.5, availForCols * 0.28);
+        const col1RightEdge = col1CenterX + topDim.width * 0.5;
+        const remainingRight = width - rightMargin - col1RightEdge;
+        col2CenterX = col1RightEdge + Math.max(24, remainingRight * 0.52);
+      } else {
+        const minCol1X = rootRightEdge + minHorizontalGap + topDim.width * 0.5;
+        const idealCol1X = width * (isCompact ? 0.58 : 0.54);
+        const maxCol1X = width - rightMargin - topDim.width * 0.5;
+        col1CenterX = Math.max(minCol1X, Math.min(maxCol1X, idealCol1X));
+      }
+
+      // --- 2. VERTIKALE BOUNDING-BOX-KOLLISIONSVERMEIDUNG (Ebene 1) ---
+      const topPadding = isCompact ? (isShort ? 8 : 14) : 24;
+      const bottomPadding = isCompact ? (isShort ? 8 : 14) : 24;
+      const vGap = isCompact ? (isShort ? 5 : 7) : 11;
+
+      const placedCol1 = [];
+
+      const topY = Math.max(
+        topPadding + topDim.height * 0.5,
+        Math.min(height - bottomPadding - topDim.height * 0.5, rootY)
+      );
+
+      let upperBoundY = topY - topDim.height * 0.5;
+      let lowerBoundY = topY + topDim.height * 0.5;
+
+      placedCol1.push({
+        item: topItem,
+        idx: 0,
+        x: col1CenterX,
+        y: topY,
+        width: topDim.width,
+        height: topDim.height,
+        fontSize: basePrimaryFont,
+        opacity: 1,
+        isPrimary: true,
+        showBadge: topShowBadge
+      });
+
+      let placeUpNext = true;
+      let upperFull = false;
+      let lowerFull = false;
+
+      for (let i = 1; i < predictions.length; i++) {
+        if (upperFull && lowerFull) break;
+
+        const item = predictions[i];
+        const step = Math.ceil(i / 2);
+        const decay = Math.max(0.68, 1 - step * 0.065);
+        const fontSize = Math.max(minFontSize, Math.round(baseSecondaryFont * decay * 10) / 10);
+        const showBadge = !isCompact && fontSize >= 12.5;
+        const dim = estimatePillDimensions(item.word, fontSize, false, showBadge);
+
+        let goUp = placeUpNext;
+        if (goUp && upperFull) goUp = false;
+        if (!goUp && lowerFull) goUp = true;
+
+        if (goUp) {
+          const candidateY = upperBoundY - vGap - dim.height * 0.5;
+          if (candidateY - dim.height * 0.5 >= topPadding) {
+            upperBoundY = candidateY - dim.height * 0.5;
+            const fanOffsetX = Math.min(isCompact ? 16 : 38, step * (isCompact ? 3 : 6.5));
+            const minSafeX = rootRightEdge + 18 + dim.width * 0.5;
+            const nodeX = Math.max(minSafeX, col1CenterX - fanOffsetX);
+
+            placedCol1.push({
+              item,
+              idx: i,
+              x: nodeX,
+              y: candidateY,
+              width: dim.width,
+              height: dim.height,
+              fontSize,
+              opacity: Math.max(0.42, 0.95 - step * 0.095),
+              isPrimary: false,
+              showBadge
+            });
+            placeUpNext = false;
+          } else {
+            upperFull = true;
+            i--;
+            placeUpNext = false;
+          }
+        } else {
+          const candidateY = lowerBoundY + vGap + dim.height * 0.5;
+          if (candidateY + dim.height * 0.5 <= height - bottomPadding) {
+            lowerBoundY = candidateY + dim.height * 0.5;
+            const fanOffsetX = Math.min(isCompact ? 16 : 38, step * (isCompact ? 3 : 6.5));
+            const minSafeX = rootRightEdge + 18 + dim.width * 0.5;
+            const nodeX = Math.max(minSafeX, col1CenterX - fanOffsetX);
+
+            placedCol1.push({
+              item,
+              idx: i,
+              x: nodeX,
+              y: candidateY,
+              width: dim.width,
+              height: dim.height,
+              fontSize,
+              opacity: Math.max(0.42, 0.95 - step * 0.095),
+              isPrimary: false,
+              showBadge
+            });
+            placeUpNext = true;
+          } else {
+            lowerFull = true;
+            if (!upperFull) {
+              i--;
+              placeUpNext = true;
+            }
+          }
+        }
+      }
+
+      // --- 3. KEYED RECONCILIATION (Persistente Knoten & SVG-Äste animieren) ---
+      const nextActiveNodeKeys = new Set();
+      const nextActiveBranchKeys = new Set();
+      const placedCol2Intervals = [];
+
+      placedCol1.forEach(node => {
+        const nodeKey = node.item.key;
+        const branchKey = `b1:${nodeKey}`;
+        nextActiveNodeKeys.add(nodeKey);
+        nextActiveBranchKeys.add(branchKey);
+
+        const isNewNode = !activeNodesMap.has(nodeKey);
+        const staggerDelay = isNewNode ? Math.min(180, node.idx * 22) : 0;
+
+        const strokeW = node.isPrimary ? 2.4 : Math.max(1.1, 1.9 * node.opacity);
+        animateBranchTo(
+          branchKey,
+          rootX,
+          rootY,
+          node.x,
+          node.y,
+          strokeW,
+          node.opacity,
+          node.isPrimary,
+          isNewNode,
+          staggerDelay
+        );
+
+        upsertCandidateNode({
+          nodeKey,
+          branchKeys: [branchKey],
+          text: node.item.word,
+          probability: node.showBadge ? node.item.probability : null,
+          x: node.x,
+          y: node.y,
+          originX: rootX,
+          originY: rootY,
+          maxWidth: width - rightMargin - (node.x - node.width * 0.5),
+          fontSize: node.fontSize,
+          opacity: node.opacity,
+          isPrimary: node.isPrimary,
+          delayMs: staggerDelay,
+          onClick: () => applySelection(node.item.word, isSentenceMode)
+        });
+
+        // Ebene 2 im Satz-Modus (kollisionsfrei)
+        if (showLevel2 && node.item.children && node.item.children.length > 0 && node.idx < 3) {
+          const subFontSize = Math.max(10.5, node.fontSize * 0.78);
+          const subSpread = node.isPrimary ? 26 : 18;
+
+          node.item.children.forEach((child, cIdx) => {
+            const subDim = estimatePillDimensions(child.word, subFontSize, false, false);
+            const desiredY = node.y + (cIdx === 0 ? -subSpread : subSpread);
+            const clampedY = Math.max(
+              topPadding + subDim.height * 0.5,
+              Math.min(height - bottomPadding - subDim.height * 0.5, desiredY)
+            );
+
+            const yMin = clampedY - subDim.height * 0.5 - 4;
+            const yMax = clampedY + subDim.height * 0.5 + 4;
+
+            const overlapsCol2 = placedCol2Intervals.some(([a, b]) => !(yMax < a || yMin > b));
+            const minSafeCol2X = node.x + node.width * 0.5 + 18 + subDim.width * 0.5;
+            const finalSubX = Math.max(minSafeCol2X, col2CenterX);
+
+            if (!overlapsCol2 && finalSubX + subDim.width * 0.5 <= width - rightMargin) {
+              placedCol2Intervals.push([yMin, yMax]);
+
+              const subNodeKey = `s2:${node.item.word.toLowerCase()}->${child.word.toLowerCase()}`;
+              const subBranchKey = `b2:${subNodeKey}`;
+              nextActiveNodeKeys.add(subNodeKey);
+              nextActiveBranchKeys.add(subBranchKey);
+
+              const isNewSub = !activeNodesMap.has(subNodeKey);
+              const subDelay = isNewSub ? staggerDelay + 45 : 0;
+              const subOpacity = Math.max(0.36, node.opacity * 0.72);
+
+              animateBranchTo(
+                subBranchKey,
+                node.x,
+                node.y,
+                finalSubX,
+                clampedY,
+                1.25,
+                subOpacity,
+                false,
+                isNewSub,
+                subDelay
+              );
+
+              upsertCandidateNode({
+                nodeKey: subNodeKey,
+                branchKeys: [branchKey, subBranchKey],
+                text: child.word,
+                probability: null,
+                x: finalSubX,
+                y: clampedY,
+                originX: node.x,
+                originY: node.y,
+                maxWidth: width - rightMargin - (finalSubX - subDim.width * 0.5),
+                fontSize: subFontSize,
+                opacity: subOpacity,
+                isPrimary: false,
+                delayMs: subDelay,
+                onClick: () => applySelection(`${node.item.word} ${child.word}`, true)
+              });
+            }
+          });
+        }
+      });
+
+      // Nicht mehr aktive Knoten und Äste sanft zurückziehen
+      for (const existingKey of Array.from(activeNodesMap.keys())) {
+        if (!nextActiveNodeKeys.has(existingKey)) {
+          removeNodeSmoothly(existingKey, rootX + 20, rootY);
+        }
+      }
+
+      for (const existingBranchKey of Array.from(activeBranchesMap.keys())) {
+        if (!nextActiveBranchKeys.has(existingBranchKey)) {
+          removeBranchSmoothly(existingBranchKey);
+        }
+      }
+    }
+
+    function updateGhostText(typed, suggestion) {
+      ghostTyped.textContent = typed;
+      ghostSuggestion.textContent = suggestion;
+    }
+
+    function applySelection(selectedText, wasSentenceMode) {
+      const raw = userInput.value;
+      const endsWithSpace = /\s$/.test(raw);
+
+      if (wasSentenceMode) {
+        const prefix = raw.length === 0 || endsWithSpace ? raw : raw + ' ';
+        userInput.value = prefix + selectedText + ' ';
+      } else {
+        const match = raw.match(/^(.*?)([^\s]*)$/);
+        const before = match ? match[1] : '';
+        userInput.value = before + selectedText + ' ';
+      }
+
+      userInput.focus();
+      renderTree();
+    }
+
+    // --- EVENT LISTENER & MOBILE VISUAL VIEWPORT ---
+    function syncVisualViewportHeight() {
+      const shell = document.getElementById('appShell');
+      if (window.visualViewport) {
+        shell.style.height = `${window.visualViewport.height}px`;
+        shell.style.maxHeight = `${window.visualViewport.height}px`;
+      } else {
+        shell.style.height = `${window.innerHeight}px`;
+      }
+      renderTree();
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncVisualViewportHeight);
+      window.visualViewport.addEventListener('scroll', syncVisualViewportHeight);
+    }
+    window.addEventListener('resize', syncVisualViewportHeight);
+
+    userInput.addEventListener('input', () => {
+      renderTree();
+    });
+
+    userInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        if (state.currentPredictions.length > 0) {
+          applySelection(state.currentPredictions[0].word, state.isSentenceMode);
+        }
+      }
+    });
+
+    document.getElementById('acceptTopBtn').addEventListener('click', () => {
+      if (state.currentPredictions.length > 0) {
+        applySelection(state.currentPredictions[0].word, state.isSentenceMode);
+      }
+    });
+
+    clearInputBtn.addEventListener('click', () => {
+      userInput.value = '';
+      userInput.focus();
+      renderTree();
+    });
+
+    // Korpus-Training Modal
+    const trainModal = document.getElementById('trainModal');
+    const trainFeedback = document.getElementById('trainFeedback');
+
+    document.getElementById('openTrainModalBtn').addEventListener('click', () => {
+      trainFeedback.textContent = '';
+      updateCorpusSubtitle();
+      trainModal.classList.remove('hidden');
+    });
+
+    const closeTrainModal = () => trainModal.classList.add('hidden');
+    document.getElementById('closeTrainModalBtn').addEventListener('click', closeTrainModal);
+    document.getElementById('applyTrainBtn').addEventListener('click', () => {
+      const text = document.getElementById('customCorpusInput').value;
+      const count = engine.learnText(text, 30);
+      if (count > 0) {
+        trainFeedback.textContent = `${count} Wörter gelernt`;
+        updateCorpusSubtitle();
+        renderTree();
+      } else {
+        trainFeedback.textContent = 'Bitte Text eingeben';
+      }
+    });
+
+    const resizeObserver = new ResizeObserver(() => {
+      renderTree();
+    });
+    resizeObserver.observe(treeContainer);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      seedBuiltinDatabase();
+      syncVisualViewportHeight();
+      renderTree();
+      loadExternalGermanCorpus();
+    });
+  </script>
+</body>
+</html>
