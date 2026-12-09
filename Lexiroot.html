@@ -24,15 +24,14 @@
     :root {
       --bg-void: #09090b;
       --bg-surface: #111114;
-      --glass-smoke: rgba(24, 24, 27, 0.56);
-      --glass-smoke-elevated: rgba(32, 32, 36, 0.78);
+      --glass-smoke: rgba(22, 22, 26, 0.72);
       --glass-rim-top: rgba(255, 255, 255, 0.17);
       --glass-rim-bottom: rgba(255, 255, 255, 0.03);
       --text-ivory: #f5f5f4;
       --text-muted: #a1a1aa;
       --accent-amber: #e5a95c;
       --accent-amber-soft: rgba(229, 169, 92, 0.22);
-      --branch-idle: rgba(245, 245, 244, 0.16);
+      --branch-idle: rgba(245, 245, 244, 0.15);
       --branch-active: rgba(229, 169, 92, 0.85);
     }
 
@@ -51,14 +50,14 @@
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
-    /* Warmes Graphit-/Kohleschwarz-Atmosphärenfeld (kein KI-Blau/Violett) */
+    /* Warmes Graphit-/Kohleschwarz-Atmosphärenfeld */
     .smoke-backdrop {
       position: fixed;
       inset: 0;
       z-index: -2;
       background:
-        radial-gradient(ellipse 75% 55% at 14% 22%, rgba(229, 169, 92, 0.055) 0%, transparent 65%),
-        radial-gradient(ellipse 65% 50% at 86% 78%, rgba(255, 255, 255, 0.035) 0%, transparent 65%),
+        radial-gradient(ellipse 75% 55% at 14% 22%, rgba(229, 169, 92, 0.05) 0%, transparent 65%),
+        radial-gradient(ellipse 65% 50% at 86% 78%, rgba(255, 255, 255, 0.03) 0%, transparent 65%),
         radial-gradient(circle at 50% 50%, #101013 0%, #09090b 100%);
     }
 
@@ -72,14 +71,14 @@
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
 
-    /* Echtes Liquid Glass: Mehrschichtige Lichtbrechung + spekulare 1px-Kante */
+    /* Smoked Obsidian Liquid Glass mit spekularer 1px-Kante */
     .liquid-glass {
       position: relative;
-      background: linear-gradient(165deg, rgba(39, 39, 44, 0.58) 0%, rgba(18, 18, 21, 0.68) 100%);
-      backdrop-filter: blur(28px) saturate(155%);
-      -webkit-backdrop-filter: blur(28px) saturate(155%);
+      background: linear-gradient(165deg, rgba(36, 36, 42, 0.64) 0%, rgba(18, 18, 22, 0.76) 100%);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
       box-shadow:
-        0 24px 48px -12px rgba(0, 0, 0, 0.72),
+        0 24px 48px -12px rgba(0, 0, 0, 0.74),
         0 4px 16px -2px rgba(0, 0, 0, 0.45),
         inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
         inset 0 -1px 0 0 rgba(255, 255, 255, 0.03);
@@ -104,22 +103,22 @@
       left: 0;
       top: 0;
       border-radius: 9999px;
-      background: linear-gradient(160deg, rgba(42, 42, 47, 0.66) 0%, rgba(20, 20, 24, 0.76) 100%);
-      backdrop-filter: blur(20px) saturate(150%);
-      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      background: linear-gradient(160deg, rgba(40, 40, 46, 0.7) 0%, rgba(20, 20, 24, 0.8) 100%);
+      backdrop-filter: blur(20px) saturate(145%);
+      -webkit-backdrop-filter: blur(20px) saturate(145%);
       box-shadow:
-        0 10px 26px -6px rgba(0, 0, 0, 0.65),
+        0 10px 26px -6px rgba(0, 0, 0, 0.68),
         inset 0 1px 0 0 rgba(255, 255, 255, 0.15),
         inset 0 -1px 0 0 rgba(255, 255, 255, 0.03);
       color: var(--text-ivory);
       will-change: transform, opacity;
       transition:
-        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-        font-size 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-        padding 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-        background 0.3s ease,
-        box-shadow 0.3s ease;
+        transform 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        font-size 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.28s ease,
+        box-shadow 0.28s ease;
     }
 
     .word-node::before {
@@ -133,13 +132,13 @@
       -webkit-mask-composite: xor;
       mask-composite: exclude;
       pointer-events: none;
-      transition: background 0.3s ease;
+      transition: background 0.28s ease;
     }
 
     .word-node.is-primary {
-      background: linear-gradient(160deg, rgba(54, 48, 40, 0.78) 0%, rgba(24, 22, 20, 0.86) 100%);
+      background: linear-gradient(160deg, rgba(54, 48, 40, 0.82) 0%, rgba(24, 22, 20, 0.88) 100%);
       box-shadow:
-        0 14px 36px -6px rgba(0, 0, 0, 0.75),
+        0 14px 36px -6px rgba(0, 0, 0, 0.78),
         0 0 28px -6px var(--accent-amber-soft),
         inset 0 1px 0 0 rgba(229, 169, 92, 0.38);
     }
@@ -150,10 +149,10 @@
 
     .word-node:hover {
       z-index: 45 !important;
-      background: linear-gradient(160deg, rgba(64, 57, 48, 0.85) 0%, rgba(28, 26, 24, 0.9) 100%);
+      background: linear-gradient(160deg, rgba(64, 57, 48, 0.88) 0%, rgba(28, 26, 24, 0.92) 100%);
       box-shadow:
-        0 16px 38px -6px rgba(0, 0, 0, 0.8),
-        0 0 24px -4px rgba(229, 169, 92, 0.32),
+        0 16px 38px -6px rgba(0, 0, 0, 0.82),
+        0 0 24px -4px rgba(229, 169, 92, 0.34),
         inset 0 1px 0 0 rgba(229, 169, 92, 0.45);
     }
 
@@ -172,9 +171,9 @@
       stroke: var(--branch-idle);
       stroke-linecap: round;
       transition:
-        stroke 0.28s ease,
-        stroke-width 0.36s ease,
-        opacity 0.36s ease;
+        stroke 0.26s ease,
+        stroke-width 0.34s ease,
+        opacity 0.34s ease;
     }
 
     .branch-path.is-primary-branch {
@@ -186,7 +185,6 @@
       filter: drop-shadow(0 0 6px rgba(229, 169, 92, 0.45));
     }
 
-    /* Kompakte Mobile-Optimierung */
     @media (max-width: 640px) {
       .dock-wrapper {
         padding-left: 0.75rem;
@@ -201,37 +199,42 @@
   <div class="smoke-backdrop" aria-hidden="true"></div>
   <div class="film-grain" aria-hidden="true"></div>
 
-  <!-- Minimaler Header: Nur Wortmarke + dezenter Korpus-Button -->
+  <!-- Kompakter, einzeiliger Header -->
   <header class="w-full max-w-[1440px] mx-auto px-4 sm:px-7 pt-3 sm:pt-4 pb-1 flex items-center justify-between z-30 shrink-0">
     <div class="flex items-center gap-2.5">
-      <span class="w-2 h-2 rounded-full bg-[#e5a95c] shadow-[0_0_10px_rgba(229,169,92,0.75)]"></span>
+      <span id="corpusStatusDot" class="w-2 h-2 rounded-full bg-[#e5a95c] shadow-[0_0_10px_rgba(229,169,92,0.75)] transition-all" title="Deutsches Sprachmodell aktiv"></span>
       <span class="text-sm sm:text-[15px] font-medium tracking-tight text-stone-100">LexiRoot</span>
     </div>
 
-    <button id="openTrainModalBtn" type="button" class="liquid-glass w-8 h-8 rounded-full flex items-center justify-center text-stone-300 hover:text-[#e5a95c] transition-colors cursor-pointer" title="Text zum Lernen hinzufügen" aria-label="Text zum Lernen hinzufügen">
-      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-    </button>
+    <div class="flex items-center gap-2">
+      <button id="headerClearBtn" type="button" class="liquid-glass h-8 px-3 rounded-full flex items-center gap-1.5 text-xs text-stone-300 hover:text-stone-100 transition-colors cursor-pointer" title="Eingabe löschen" aria-label="Eingabe löschen">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14Z" />
+        </svg>
+        <span class="hidden sm:inline">Löschen</span>
+      </button>
+
+      <button id="openTrainModalBtn" type="button" class="liquid-glass w-8 h-8 rounded-full flex items-center justify-center text-stone-300 hover:text-[#e5a95c] transition-colors cursor-pointer" title="Eigenen Trainingstext hinzufügen" aria-label="Eigenen Trainingstext hinzufügen">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    </div>
   </header>
 
   <!-- Vollflächiges animiertes Wurzeldiagramm -->
   <main class="flex-1 min-h-0 w-full max-w-[1440px] mx-auto px-2 sm:px-6 relative flex flex-col">
     <div id="treeContainer" class="relative flex-1 min-h-0 w-full overflow-hidden select-none">
-      <!-- SVG Ebene für morphbare kubische Bézier-Äste -->
       <svg id="treeSvg" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
-
-      <!-- Persistente HTML-Knoten für flüssige Spring-Animationen -->
       <div id="treeNodesLayer" class="absolute inset-0 z-20"></div>
 
-      <!-- Dezenter Leerzustand -->
       <div id="emptyState" class="hidden absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
         <span class="text-xs text-stone-500 tracking-wide">Keine passende Verzweigung gefunden</span>
       </div>
     </div>
   </main>
 
-  <!-- Reduziertes schwebendes Liquid-Glass-Eingabedock -->
+  <!-- Schwebendes Liquid-Glass-Eingabedock (initial komplett leer) -->
   <footer class="dock-wrapper w-full max-w-2xl mx-auto px-4 sm:px-6 pb-3 sm:pb-5 pt-1 z-30 shrink-0">
     <div class="liquid-glass rounded-2xl sm:rounded-[22px] px-3.5 sm:px-4 py-2 sm:py-2.5 flex items-center gap-2.5 transition-shadow focus-within:shadow-[0_24px_52px_-10px_rgba(0,0,0,0.85),0_0_0_1px_rgba(229,169,92,0.32)]">
 
@@ -246,23 +249,23 @@
           autocomplete="off"
           autocorrect="off"
           spellcheck="false"
-          value="Ein"
-          placeholder="Wort oder Satz beginnen…"
+          value=""
+          placeholder="Beginne zu schreiben oder wähle ein Wort…"
           aria-label="Wort oder Satz eingeben"
           class="relative z-10 w-full bg-transparent text-[15px] sm:text-base font-normal text-stone-100 placeholder:text-stone-500 focus:outline-none"
         />
       </div>
 
-      <!-- Unauffälliger Clear-Button (nur sichtbar wenn Text vorhanden) -->
-      <button id="clearInputBtn" type="button" class="w-7 h-7 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-200 hover:bg-white/5 transition-all cursor-pointer shrink-0" title="Eingabe leeren" aria-label="Eingabe leeren">
+      <!-- Schnelles Leeren im Eingabefeld -->
+      <button id="clearInputBtn" type="button" class="w-7 h-7 rounded-full flex items-center justify-center text-stone-400 hover:text-stone-200 hover:bg-white/5 transition-all cursor-pointer shrink-0 opacity-0 pointer-events-none" title="Eingabe leeren" aria-label="Eingabe leeren">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
           <path d="M18 6L6 18M6 6l12 12" />
         </svg>
       </button>
 
-      <!-- Integrierter Übernahme-Trigger (Tab / Tippen) -->
+      <!-- Übernahme-Trigger (Tab / Klick) -->
       <button id="acceptTopBtn" type="button" class="h-8 px-3 rounded-xl bg-[#e5a95c]/15 hover:bg-[#e5a95c]/25 border border-[#e5a95c]/35 text-[#f3c687] text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer shrink-0" title="Top-Vorschlag übernehmen (Tab)">
-        <span id="acceptTopLabel" class="max-w-[96px] sm:max-w-[130px] truncate">Ein</span>
+        <span id="acceptTopLabel" class="max-w-[96px] sm:max-w-[130px] truncate">Ich</span>
         <svg class="w-3.5 h-3.5 opacity-80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="9 10 4 15 9 20"></polyline>
           <path d="M20 4v7a4 4 0 0 1-4 4H4"></path>
@@ -271,7 +274,7 @@
     </div>
   </footer>
 
-  <!-- Kompaktes Rauchglas-Modal zum Trainieren eigener Texte -->
+  <!-- Smoked-Obsidian Glass-Modal für eigene Trainingstexte -->
   <div id="trainModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md">
     <div class="liquid-glass rounded-3xl max-w-md w-full p-5 flex flex-col gap-3.5">
       <div class="flex items-center justify-between">
@@ -282,7 +285,7 @@
         <button id="closeTrainModalBtn" type="button" class="w-7 h-7 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-stone-400 hover:text-stone-200 cursor-pointer" aria-label="Schließen">✕</button>
       </div>
 
-      <textarea id="customCorpusInput" rows="4" placeholder="Beliebigen deutschen Text einfügen, um neue Wörter und Satzfolgen live zu lernen…" class="w-full rounded-2xl bg-black/45 border border-white/10 p-3 text-sm text-stone-100 placeholder:text-stone-600 focus:outline-none focus:border-[#e5a95c]/50 resize-none"></textarea>
+      <textarea id="customCorpusInput" rows="4" placeholder="Beliebigen deutschen Text einfügen, um neue Wörter, Trigramme und Satzfolgen live zu lernen…" class="w-full rounded-2xl bg-black/45 border border-white/10 p-3 text-sm text-stone-100 placeholder:text-stone-600 focus:outline-none focus:border-[#e5a95c]/50 resize-none"></textarea>
 
       <div class="flex items-center justify-between gap-2">
         <span id="trainFeedback" class="text-xs text-[#e5a95c]"></span>
@@ -296,18 +299,20 @@
   <script>
     /**
      * ============================================================================
-     * LEXIROOT — DEUTSCHES SPRACHMODELL & ANIMIERTES WURZELDIAGRAMM
+     * LEXIROOT — DEUTSCHE TRIGRAMM-, KONTEXT- & ANTI-LOOP-ENGINE (METHODE 1)
      * ============================================================================
      */
 
+    // Umfangreicher gewichteter deutscher Grundwortschatz (inkl. häufiger Präfixe wie "Ein...")
     const BUILTIN_WORD_FREQUENCIES = [
       ["ein", 98000], ["eine", 92000], ["einer", 76000], ["eines", 68000], ["einem", 66000], ["einen", 74000],
-      ["einfach", 52000], ["einmal", 48000], ["einige", 43000], ["einzigen", 31000], ["einzig", 29000],
-      ["eindruck", 27000], ["einsatz", 26000], ["einführung", 23000], ["einfluss", 24500], ["einkaufen", 22000],
-      ["einsam", 21000], ["einsamkeit", 16500], ["einmalig", 19500], ["einstellung", 21500], ["einladung", 19000],
+      ["einfach", 54000], ["einmal", 49000], ["einige", 43000], ["einzigen", 31000], ["einzig", 29000],
+      ["eindruck", 27500], ["einsatz", 26000], ["einführung", 23000], ["einfluss", 24500], ["einkaufen", 22500],
+      ["einsam", 21500], ["einsamkeit", 16500], ["einmalig", 20000], ["einstellung", 21500], ["einladung", 19000],
       ["einheit", 18500], ["einkommen", 18000], ["einzelnen", 20500], ["einzelne", 19800], ["einverstanden", 17200],
-      ["einrichtung", 17800], ["einschätzen", 14200], ["einschlafen", 15100], ["einzigartig", 18900],
-      ["einwohner", 16800], ["eintritt", 15900], ["einzelheit", 12400], ["einblick", 14800], ["einklang", 11200],
+      ["einrichtung", 17800], ["einschätzen", 14200], ["einschlafen", 15100], ["einzigartig", 19200],
+      ["einwohner", 16800], ["eintritt", 15900], ["einzelheit", 12400], ["einblick", 14800], ["einklang", 11800],
+      ["einfachheit", 13200], ["einbildung", 10900], ["eingang", 16400], ["einigung", 14100], ["einkehr", 9800],
 
       ["der", 150000], ["die", 148000], ["das", 135000], ["und", 142000], ["in", 128000], ["den", 112000],
       ["von", 108000], ["zu", 106000], ["mit", 102000], ["sich", 99000], ["des", 95000], ["auf", 94000],
@@ -317,10 +322,13 @@
       ["um", 71000], ["am", 70000], ["sind", 74000], ["noch", 69000], ["wie", 72000], ["über", 67000],
       ["so", 68000], ["zum", 65000], ["war", 66000], ["haben", 67500], ["nur", 64000], ["oder", 63500],
       ["aber", 65500], ["vor", 61000], ["zur", 60000], ["bis", 58000], ["mehr", 59000], ["durch", 57500],
-      ["man", 58500], ["sein", 57000], ["wurde", 56000], ["wenn", 61500], ["ich", 94000], ["du", 62000],
-      ["wir", 73000], ["ihr", 54000], ["uns", 55000], ["euch", 42000], ["mein", 49000], ["dein", 41000],
+      ["man", 58500], ["sein", 57000], ["wurde", 56000], ["wenn", 61500], ["ich", 96000], ["du", 62000],
+      ["wir", 75000], ["ihr", 54000], ["uns", 55000], ["euch", 42000], ["mein", 49000], ["meine", 48000],
+      ["dein", 41000], ["deine", 40500], ["unser", 44000], ["unsere", 45000], ["dieser", 46000], ["diese", 49500],
+      ["dieses", 47000], ["jeder", 43000], ["jede", 44000], ["jedes", 41500], ["alle", 56000], ["alles", 55000],
+      ["nichts", 48500], ["etwas", 51000], ["viel", 52000], ["viele", 50500], ["wenig", 39000], ["ganz", 53000],
 
-      ["kann", 64000], ["können", 58000], ["möchte", 47000], ["möchten", 39000], ["muss", 53000], ["müssen", 49000],
+      ["kann", 64000], ["können", 58000], ["möchte", 48000], ["möchten", 39000], ["muss", 53000], ["müssen", 49000],
       ["soll", 46000], ["sollte", 44000], ["will", 51000], ["wollen", 47500], ["darf", 38000], ["geht", 52500],
       ["gehen", 48500], ["kommen", 49500], ["kommt", 50500], ["sehen", 47000], ["sieht", 44500], ["machen", 51500],
       ["macht", 49000], ["geben", 46500], ["gibt", 55000], ["sagen", 46000], ["sagt", 48000], ["wissen", 45500],
@@ -328,45 +336,112 @@
       ["stehen", 41000], ["steht", 42500], ["arbeiten", 40000], ["lernen", 38500], ["leben", 43500], ["spielen", 37500],
       ["schreiben", 36500], ["lesen", 36000], ["verstehen", 39500], ["verändern", 34000], ["versuchen", 37000],
       ["verbessern", 31500], ["verbinden", 32000], ["vergessen", 35000], ["verlieren", 33500], ["vertrauen", 33000],
+      ["denken", 41000], ["fühlen", 37500], ["glauben", 40500], ["hoffen", 36500], ["suchen", 38000], ["brauchen", 42000],
+      ["nehmen", 43000], ["bringen", 41500], ["zeigen", 42500], ["erklären", 37000], ["erzählen", 36000],
+      ["beginnen", 38500], ["enden", 33000], ["schaffen", 39000], ["erreichen", 37500], ["entdecken", 35500],
+      ["entwickeln", 36500], ["gestalten", 34500], ["genießen", 35000], ["erleben", 37000], ["warten", 36000],
 
-      ["heute", 54000], ["morgen", 46000], ["gestern", 38000], ["jetzt", 56000], ["immer", 57000], ["wieder", 55500],
-      ["sehr", 58000], ["gut", 56500], ["gute", 49000], ["guten", 47500], ["neu", 46000], ["neue", 48500],
-      ["neuen", 47000], ["groß", 43000], ["große", 45000], ["klein", 41000], ["kleine", 40500], ["schön", 44000],
-      ["schöne", 42500], ["schönen", 41500], ["wichtig", 45500], ["wichtige", 42000], ["schnell", 43500],
-      ["langsam", 34000], ["klar", 41000], ["richtig", 44500], ["falsch", 35000], ["möglich", 43000],
+      ["heute", 56000], ["morgen", 46000], ["gestern", 38000], ["jetzt", 56000], ["immer", 57000], ["wieder", 55500],
+      ["oft", 47000], ["manchmal", 43000], ["selten", 35000], ["nie", 42000], ["bald", 41000], ["schon", 58000],
+      ["sehr", 58000], ["gut", 56500], ["gute", 49000], ["guten", 47500], ["besser", 45000], ["beste", 41000],
+      ["neu", 46000], ["neue", 48500], ["neuen", 47000], ["alt", 39000], ["alte", 38500], ["alten", 38000],
+      ["groß", 43000], ["große", 45000], ["großen", 43500], ["klein", 41000], ["kleine", 40500], ["kleinen", 39500],
+      ["schön", 44000], ["schöne", 42500], ["schönen", 41500], ["wichtig", 45500], ["wichtige", 42000],
+      ["schnell", 43500], ["langsam", 34000], ["klar", 41000], ["klare", 37500], ["richtig", 44500],
+      ["falsch", 35000], ["möglich", 43000], ["frei", 39000], ["ruhig", 36500], ["stark", 38500], ["tief", 36000],
+      ["offen", 37500], ["bereit", 38000], ["sicher", 42500], ["leicht", 40500], ["schwer", 39500], ["lang", 38000],
+
       ["zeit", 59000], ["jahr", 53000], ["jahre", 51000], ["jahren", 52000], ["tag", 50000], ["tage", 44000],
-      ["menschen", 54500], ["mensch", 45000], ["welt", 51000], ["land", 47000], ["stadt", 46000],
-      ["haus", 45000], ["arbeit", 46500], ["weg", 44500], ["frage", 45000], ["antwort", 39500], ["idee", 41000],
-      ["ziel", 38500], ["erfolg", 37500], ["zukunft", 40500], ["sprache", 36500], ["wort", 38000], ["wörter", 32000],
-      ["satz", 35500], ["gedanken", 34500], ["gefühl", 36000], ["freude", 35000], ["ruhe", 34000], ["licht", 35500],
-      ["wasser", 37000], ["luft", 35000], ["sonne", 36500], ["nacht", 41500], ["abend", 40500], ["kaffee", 33000],
-      ["buch", 36000], ["musik", 37500], ["kunst", 34000], ["natur", 36500], ["technologie", 32500], ["design", 31500]
+      ["woche", 43000], ["monat", 39000], ["stunde", 41000], ["minute", 37000], ["moment", 42500], ["augenblick", 35500],
+      ["menschen", 54500], ["mensch", 45000], ["welt", 51000], ["land", 47000], ["stadt", 46000], ["natur", 39500],
+      ["haus", 45000], ["raum", 40500], ["tür", 37000], ["fenster", 36000], ["tisch", 36500], ["straße", 39000],
+      ["arbeit", 46500], ["projekt", 38500], ["aufgabe", 37500], ["lösung", 39500], ["problem", 41500],
+      ["weg", 44500], ["richtung", 36500], ["schritt", 38000], ["anfang", 39000], ["ende", 41500],
+      ["frage", 45000], ["antwort", 39500], ["idee", 41000], ["ideen", 38000], ["plan", 37500], ["chance", 36500],
+      ["ziel", 38500], ["erfolg", 37500], ["zukunft", 40500], ["vergangenheit", 33500], ["gegenwart", 32500],
+      ["sprache", 36500], ["wort", 38000], ["wörter", 33000], ["satz", 35500], ["geschichte", 41000],
+      ["gedanken", 36500], ["gedanke", 34500], ["gefühl", 37500], ["freude", 36000], ["ruhe", 35500],
+      ["glück", 38500], ["mut", 34500], ["kraft", 38000], ["energie", 36500], ["sinn", 39500], ["wert", 37500],
+      ["licht", 37000], ["schatten", 33500], ["wasser", 38000], ["luft", 36000], ["erde", 36500], ["feuer", 34500],
+      ["sonne", 37500], ["mond", 33000], ["sterne", 32500], ["himmel", 37000], ["meer", 36500], ["wald", 35500],
+      ["berge", 33500], ["regen", 34500], ["wind", 35000], ["nacht", 41500], ["abend", 40500], ["morgen", 42000],
+      ["kaffee", 34500], ["tee", 32000], ["essen", 38500], ["buch", 37500], ["bücher", 34000], ["musik", 38500],
+      ["kunst", 35000], ["kultur", 35500], ["wissenschaft", 36000], ["technologie", 34000], ["design", 33000],
+      ["system", 37500], ["struktur", 34500], ["muster", 33000], ["form", 36500], ["farbe", 35000], ["klang", 32500],
+      ["weil", 52000], ["obwohl", 38000], ["während", 41000], ["damit", 44000], ["sondern", 42000], ["jedoch", 39000],
+      ["deshalb", 41500], ["trotzdem", 38500], ["außerdem", 37500], ["vielleicht", 43500], ["wirklich", 44000],
+      ["eigentlich", 41500], ["natürlich", 42500], ["genau", 45000], ["sofort", 39500], ["langsam", 35000],
+      ["zusammen", 42000], ["gemeinsam", 39500], ["allein", 38000], ["hier", 48000], ["dort", 42000], ["oben", 36000],
+      ["unten", 35500], ["innen", 34000], ["außen", 34500], ["fern", 32000], ["nah", 33500]
     ];
 
+    // Kuratierter deutscher Satz-Korpus aus Alltag, Literatur, Natur, Technik & Philosophie
     const BUILTIN_CORPUS_SENTENCES = [
-      "Ich möchte heute gerne einen guten Kaffee trinken und ein neues Buch lesen.",
-      "Ich möchte heute noch viel erledigen und danach etwas Ruhe genießen.",
-      "Ich möchte heute mit dir über unsere neuen Ideen sprechen.",
-      "Ich möchte dir heute zeigen wie einfach dieses System funktioniert.",
-      "Ich bin heute sehr zufrieden mit dem Ergebnis unserer Arbeit.",
-      "Ich habe heute morgen schon einen langen Spaziergang in der Natur gemacht.",
-      "Ich glaube dass wir gemeinsam eine sehr gute Lösung finden werden.",
-      "Ich weiß nicht genau wann der nächste Zug nach Berlin abfährt.",
-      "Es ist wichtig dass wir uns genug Zeit für gute Gedanken nehmen.",
-      "Es ist heute ein wunderschöner Tag mit viel Sonne und klarer Luft.",
-      "Es ist nicht immer einfach den richtigen Weg sofort zu erkennen.",
-      "Es gibt viele Möglichkeiten die Zukunft kreativ zu gestalten.",
-      "Ein guter Anfang ist oft schon die halbe Arbeit auf dem Weg zum Erfolg.",
-      "Ein einzigartiger Eindruck entsteht durch Klarheit und modernes Design.",
-      "Ein kleiner Schritt nach vorn verändert manchmal die gesamte Perspektive.",
-      "Wir können heute zusammen an dem neuen Projekt arbeiten und Ideen sammeln.",
+      // Alltag & Gespräche
+      "Ich möchte heute gerne einen guten Kaffee trinken und den Morgen ruhig beginnen.",
+      "Ich möchte dir gerne zeigen wie einfach und klar dieses System funktioniert.",
+      "Ich habe heute morgen schon einen langen Spaziergang durch den Park gemacht.",
+      "Ich bin sehr zufrieden mit dem Ergebnis unserer gemeinsamen Arbeit.",
+      "Ich glaube dass wir zusammen eine wirklich gute Lösung finden werden.",
+      "Ich weiß noch nicht genau wann wir uns morgen in der Stadt treffen.",
+      "Ich freue mich darauf bald wieder mehr Zeit für meine Familie zu haben.",
+      "Ich suche nach einer ruhigen Ecke zum Lesen und Nachdenken.",
+      "Wir können heute Nachmittag zusammen an dem neuen Projekt arbeiten.",
       "Wir müssen jetzt genau überlegen welche Schritte als nächstes sinnvoll sind.",
-      "Der Mensch sucht immer nach Sinn Verbindung und neuen Erfahrungen im Leben.",
+      "Wir haben gestern Abend lange über unsere Pläne für den Sommer gesprochen.",
+      "Wir sollten uns nicht von kleinen Rückschlägen entmutigen lassen.",
+      "Heute Abend kochen wir gemeinsam etwas Leckeres und hören dabei Musik.",
+      "Heute ist ein guter Tag um endlich mit der neuen Aufgabe anzufangen.",
+      "Morgen früh fährt der erste Zug direkt ans Meer.",
+      "Manchmal reicht ein kurzes Gespräch um wieder neue Energie zu schöpfen.",
+      "Manchmal ist es besser einen Schritt zurückzutreten und das Ganze zu betrachten.",
+
+      // Gedanken, Philosophie & Sprache
+      "Es ist wichtig dass wir uns genug Zeit für klare Gedanken nehmen.",
+      "Es ist nicht immer leicht den richtigen Weg sofort zu erkennen.",
+      "Es gibt viele Möglichkeiten die eigene Zukunft kreativ zu gestalten.",
+      "Es braucht oft etwas Mut um gewohnte Pfade zu verlassen.",
+      "Der Mensch sucht immer nach Sinn Verbindung und neuen Erfahrungen.",
       "Die Sprache verbindet Menschen über alle Grenzen hinweg miteinander.",
+      "Die besten Ideen entstehen meistens dann wenn der Kopf zur Ruhe kommt.",
       "Das Leben besteht aus vielen kleinen Momenten die wir bewusst erleben sollten.",
-      "Heute Abend treffen wir uns in der Stadt zum gemeinsamen Essen.",
-      "Morgen früh beginnt eine neue Woche voller spannender Aufgaben."
+      "Ein guter Anfang ist oft schon die halbe Arbeit auf dem Weg zum Ziel.",
+      "Ein einzigartiger Eindruck entsteht durch Klarheit und Ruhe im Design.",
+      "Ein kleiner Schritt nach vorn verändert manchmal die gesamte Perspektive.",
+      "Eine offene Frage führt oft zu spannenderen Antworten als ein fertiger Plan.",
+      "Wenn wir aufmerksam zuhören entdecken wir in jedem Satz eine neue Bedeutung.",
+      "Wenn der Wind sich dreht öffnen sich oft unerwartete Chancen.",
+      "In der Stille des frühen Morgens wirken alle Gedanken viel deutlicher.",
+      "In jedem Ende liegt zugleich der leise Beginn von etwas Neuem.",
+
+      // Natur & Atmosphäre
+      "Die Sonne scheint durch die hohen Fenster und wirft warmes Licht auf den Tisch.",
+      "Der Regen klopft leise gegen die Scheibe während drinnen der Tee zieht.",
+      "Im Wald riecht die Luft nach feuchter Erde Moos und frischem Holz.",
+      "Über den Bergen ziehen langsame Wolken dem Horizont entgegen.",
+      "Am Abend färbt sich der Himmel über dem Wasser in tiefes Gold.",
+      "Die Nacht legt sich ruhig über die Straßen der alten Stadt.",
+      "Der Wind trägt den Duft des Frühlings durch die offenen Gassen.",
+      "Ein klarer Bach fließt über glatte Steine hinab ins Tal.",
+
+      // Technik, Gestaltung & Wissen
+      "Moderne Technologie sollte den Menschen unterstützen ohne ihn abzulenken.",
+      "Gutes Design erkennt man daran dass nichts Überflüssiges mehr im Weg steht.",
+      "Jedes Wort in einem Text trägt sein eigenes Gewicht und seinen eigenen Klang.",
+      "Durch regelmäßiges Üben lassen sich selbst komplexe Zusammenhänge leicht verstehen.",
+      "Die Struktur eines Satzes bestimmt wie flüssig sich ein Gedanke lesen lässt.",
+      "Neue Erkenntnisse wachsen meist aus neugierigen Fragen und geduldiger Beobachtung.",
+      "Ein stabiles System reagiert flexibel auf unerwartete Veränderungen.",
+      "Die Verbindung aus präziser Logik und natürlicher Ästhetik schafft Vertrauen."
     ];
+
+    // Funktionswörter, die im Satz auch mal wiederholt werden dürfen (geringere Repetition-Penalty)
+    const FUNCTION_WORDS = new Set([
+      "der", "die", "das", "den", "dem", "des", "ein", "eine", "einer", "eines", "einem", "einen",
+      "und", "oder", "aber", "in", "im", "an", "am", "auf", "für", "mit", "von", "zu", "zum", "zur",
+      "ist", "sind", "war", "hat", "haben", "wird", "werden", "sich", "es", "ich", "wir", "du", "sie",
+      "nicht", "auch", "noch", "so", "wie", "als", "dass", "weil", "wenn"
+    ]);
 
     class TrieNode {
       constructor() {
@@ -383,6 +458,7 @@
         this.wordCounts = new Map();
         this.bigrams = new Map();
         this.trigrams = new Map();
+        this.sentenceStarters = new Map();
         this.totalUniqueWords = 0;
       }
 
@@ -427,6 +503,16 @@
 
           if (tokens.length === 0) continue;
 
+          // Satzanfang registrieren (großgeschrieben)
+          const starterRaw = tokens[0];
+          const starterCap = starterRaw.charAt(0).toUpperCase() + starterRaw.slice(1);
+          const starterLower = starterCap.toLowerCase();
+          const prevStarter = this.sentenceStarters.get(starterLower);
+          this.sentenceStarters.set(starterLower, {
+            display: starterCap,
+            count: (prevStarter ? prevStarter.count : 0) + weight * 2
+          });
+
           for (let i = 0; i < tokens.length; i++) {
             const tok = tokens[i];
             const isSentenceStart = i === 0;
@@ -441,7 +527,7 @@
 
               if (i + 2 < tokens.length) {
                 const w3Raw = tokens[i + 2];
-                this._incrementNgram(this.trigrams, `${w1} ${w2}`, w3Raw, weight * 1.5);
+                this._incrementNgram(this.trigrams, `${w1} ${w2}`, w3Raw, weight * 1.6);
               }
             }
           }
@@ -461,10 +547,31 @@
         }
       }
 
-      predictCompletions(prefix, limit = 15) {
+      /**
+       * Wort-Vervollständigung für unvollständiges Wort (mit Kontext-Bonus, falls im Satz)
+       */
+      predictCompletions(prefix, contextWords = [], limit = 15) {
         if (!prefix) return [];
         const lowerPrefix = prefix.toLowerCase();
         const startsWithUpper = prefix[0] === prefix[0].toUpperCase() && prefix[0] !== prefix[0].toLowerCase();
+
+        // Kontext-Kandidaten für grammatikalisch passende Vervollständigung ermitteln
+        const contextBoosts = new Map();
+        const cleanCtx = this._extractCurrentSentenceWords(contextWords);
+        if (cleanCtx.length >= 1) {
+          const bi = this.bigrams.get(cleanCtx[cleanCtx.length - 1]);
+          if (bi) {
+            for (const [k, v] of bi.entries()) contextBoosts.set(k, v.count * 2500);
+          }
+        }
+        if (cleanCtx.length >= 2) {
+          const tri = this.trigrams.get(`${cleanCtx[cleanCtx.length - 2]} ${cleanCtx[cleanCtx.length - 1]}`);
+          if (tri) {
+            for (const [k, v] of tri.entries()) {
+              contextBoosts.set(k, (contextBoosts.get(k) || 0) + v.count * 6000);
+            }
+          }
+        }
 
         let node = this.root;
         for (let i = 0; i < lowerPrefix.length; i++) {
@@ -476,15 +583,16 @@
         const results = [];
         const stack = [node];
         let visited = 0;
-        const MAX_VISIT = 1800;
+        const MAX_VISIT = 2000;
 
         while (stack.length > 0 && visited < MAX_VISIT) {
           const curr = stack.pop();
           visited++;
 
           if (curr.isWord && curr.word) {
-            let score = curr.freq;
-            const isExact = curr.word.toLowerCase() === lowerPrefix;
+            const lowerW = curr.word.toLowerCase();
+            let score = curr.freq + (contextBoosts.get(lowerW) || 0);
+            const isExact = lowerW === lowerPrefix;
             if (isExact) {
               score *= 1.45;
             } else {
@@ -498,11 +606,12 @@
             }
 
             results.push({
-              key: displayWord.toLowerCase(),
+              key: `w:${lowerW}`,
               word: displayWord,
               rawFreq: curr.freq,
               score,
-              isExact
+              isExact,
+              isPunctuation: false
             });
           }
 
@@ -529,108 +638,248 @@
         }));
       }
 
-      predictNextWords(contextWords, limit = 11) {
-        const cleanContext = contextWords
-          .map(w => w.replace(/^[^a-zA-ZäöüÄÖÜß]+|[^a-zA-ZäöüÄÖÜß]+$/g, '').toLowerCase())
-          .filter(Boolean);
+      /**
+       * Extrahiert nur die Wörter des aktuellen Satzes (ab dem letzten ., ! oder ?)
+       */
+      _extractCurrentSentenceWords(allTokens) {
+        const sentenceTokens = [];
+        for (let i = allTokens.length - 1; i >= 0; i--) {
+          const raw = allTokens[i];
+          if (/[.!?]$/.test(raw)) break;
+          const cleaned = raw.replace(/^[^a-zA-ZäöüÄÖÜß]+|[^a-zA-ZäöüÄÖÜß]+$/g, '').toLowerCase();
+          if (cleaned) sentenceTokens.unshift(cleaned);
+        }
+        return sentenceTokens;
+      }
 
-        const candidates = new Map();
+      /**
+       * Berechnet Repetition-Penalty für Wörter, die bereits im aktuellen Satz vorkamen
+       */
+      _computeRepetitionMultiplier(candidateLower, currentSentenceWords, recentGlobalWords) {
+        // 1. Direkte Wiederholung des unmittelbar vorherigen Wortes verhindern
+        if (currentSentenceWords.length > 0 && currentSentenceWords[currentSentenceWords.length - 1] === candidateLower) {
+          return 0.005;
+        }
 
-        if (cleanContext.length >= 2) {
-          const triKey = `${cleanContext[cleanContext.length - 2]} ${cleanContext[cleanContext.length - 1]}`;
-          const triMatches = this.trigrams.get(triKey);
-          if (triMatches) {
-            for (const [k, val] of triMatches.entries()) {
-              candidates.set(k, { word: val.display, score: val.count * 35 });
+        let multiplier = 1.0;
+        const isFunction = FUNCTION_WORDS.has(candidateLower) || candidateLower.length <= 3;
+
+        // 2. Prüfung im gesamten aktuellen Satz (verhindert "und ein neues Buch lesen und ein neues Buch lesen")
+        for (let i = 0; i < currentSentenceWords.length; i++) {
+          if (currentSentenceWords[i] === candidateLower) {
+            const distanceFromEnd = currentSentenceWords.length - i;
+            if (isFunction) {
+              // Funktionswörter wie "und" / "ein" nur leicht dämpfen, wenn sie sehr nah stehen
+              multiplier *= distanceFromEnd <= 3 ? 0.25 : 0.68;
+            } else {
+              // Inhaltswörter (Substantive, Verben, Adjektive) massiv dämpfen
+              multiplier *= distanceFromEnd <= 8 ? 0.04 : 0.14;
             }
           }
         }
 
-        if (cleanContext.length >= 1) {
-          const biKey = cleanContext[cleanContext.length - 1];
+        // 3. Zusätzlich leichtes Gedächtnis über den vorherigen Satz hinweg (letzte 12 Wörter)
+        for (let i = 0; i < recentGlobalWords.length; i++) {
+          if (recentGlobalWords[i] === candidateLower && !isFunction) {
+            multiplier *= 0.45;
+          }
+        }
+
+        return multiplier;
+      }
+
+      /**
+       * Satz-Vorhersage mit Trigrammen, Bigramm-Backoff, Context-Memory & Satzende-Gravitation
+       */
+      predictNextWords(rawTokens, limit = 11) {
+        const startsNewSentence =
+          rawTokens.length === 0 || /[.!?]$/.test(rawTokens[rawTokens.length - 1]);
+
+        const currentSentenceWords = startsNewSentence
+          ? []
+          : this._extractCurrentSentenceWords(rawTokens);
+
+        const recentGlobalWords = rawTokens
+          .slice(-12)
+          .map(t => t.replace(/^[^a-zA-ZäöüÄÖÜß]+|[^a-zA-ZäöüÄÖÜß]+$/g, '').toLowerCase())
+          .filter(Boolean);
+
+        // FALL A: Leer oder direkt nach Satzende (. ! ?) -> Großgeschriebene Satzanfänge
+        if (startsNewSentence) {
+          const starters = Array.from(this.sentenceStarters.entries()).map(([lower, val]) => {
+            const penalty = recentGlobalWords.includes(lower) ? 0.35 : 1.0;
+            return {
+              key: `s1:${lower}`,
+              word: val.display,
+              score: val.count * penalty,
+              isPunctuation: false
+            };
+          });
+
+          const sortedStarters = starters
+            .sort((a, b) => b.score - a.score)
+            .slice(0, limit);
+
+          const total = sortedStarters.reduce((acc, x) => acc + x.score, 0) || 1;
+          return sortedStarters.map(item => ({
+            ...item,
+            probability: Math.max(1, Math.round((item.score / total) * 100)),
+            children: this._predictLevel2([item.word.toLowerCase()], [item.word.toLowerCase()], 2)
+          }));
+        }
+
+        // FALL B: Mitten im Satz -> Trigramm + Bigramm-Backoff + Anti-Loop-Dämpfung
+        const candidates = new Map();
+
+        // 1. Trigramm-Auswertung (w_{t-2}, w_{t-1}) -> w_t
+        if (currentSentenceWords.length >= 2) {
+          const triKey = `${currentSentenceWords[currentSentenceWords.length - 2]} ${currentSentenceWords[currentSentenceWords.length - 1]}`;
+          const triMatches = this.trigrams.get(triKey);
+          if (triMatches) {
+            for (const [k, val] of triMatches.entries()) {
+              candidates.set(k, {
+                word: val.display,
+                score: val.count * 42,
+                isPunctuation: false
+              });
+            }
+          }
+        }
+
+        // 2. Gewichteter Bigramm-Backoff (w_{t-1} -> w_t)
+        if (currentSentenceWords.length >= 1) {
+          const biKey = currentSentenceWords[currentSentenceWords.length - 1];
           const biMatches = this.bigrams.get(biKey);
           if (biMatches) {
             for (const [k, val] of biMatches.entries()) {
               const prev = candidates.get(k);
               candidates.set(k, {
                 word: val.display,
-                score: (prev ? prev.score : 0) + val.count * 12
+                score: (prev ? prev.score : 0) + val.count * 12,
+                isPunctuation: false
               });
             }
           }
         }
 
+        // 3. Repetition-Penalty auf alle Wort-Kandidaten anwenden
+        for (const [lowerKey, entry] of candidates.entries()) {
+          const mult = this._computeRepetitionMultiplier(lowerKey, currentSentenceWords, recentGlobalWords);
+          entry.score *= mult;
+        }
+
+        // 4. Fallback-Wörter auffüllen, falls der Graph an dieser Stelle dünn ist
         if (candidates.size < limit) {
-          const fallbackStarters = [
-            ["und", 85], ["der", 80], ["die", 79], ["das", 75], ["ein", 72],
-            ["eine", 70], ["in", 68], ["mit", 65], ["auf", 62], ["für", 60],
-            ["sehr", 58], ["heute", 56], ["auch", 54], ["nicht", 52], ["gut", 48]
+          const bridgeWords = [
+            ["und", 90], ["in", 82], ["mit", 78], ["auf", 74], ["für", 72],
+            ["der", 70], ["die", 69], ["das", 66], ["ein", 64], ["eine", 62],
+            ["auch", 58], ["sehr", 55], ["heute", 52], ["jetzt", 50], ["immer", 48]
           ];
-          const lastWord = cleanContext[cleanContext.length - 1] || "";
-          for (const [fw, fscore] of fallbackStarters) {
-            if (fw === lastWord) continue;
-            if (!candidates.has(fw)) {
-              const display = cleanContext.length === 0
-                ? fw.charAt(0).toUpperCase() + fw.slice(1)
-                : fw;
-              candidates.set(fw, { word: display, score: fscore });
+          for (const [bw, baseScore] of bridgeWords) {
+            if (!candidates.has(bw)) {
+              const mult = this._computeRepetitionMultiplier(bw, currentSentenceWords, recentGlobalWords);
+              candidates.set(bw, {
+                word: bw,
+                score: baseScore * mult,
+                isPunctuation: false
+              });
             }
             if (candidates.size >= limit + 4) break;
           }
         }
 
-        const sorted = Array.from(candidates.values())
+        // 5. Satzlängen- & Interpunktions-Gravitation (ab 5 Wörtern im Satz)
+        const sentenceLen = currentSentenceWords.length;
+        const lastWord = currentSentenceWords[sentenceLen - 1] || "";
+        // Verhindert Punkt direkt nach Artikeln/Präpositionen wie "der", "ein", "und", "mit"
+        const canEndNaturally = sentenceLen >= 4 && !new Set([
+          "der", "die", "das", "den", "dem", "des", "ein", "eine", "einer", "eines", "einem", "einen",
+          "und", "oder", "aber", "weil", "dass", "obwohl", "während", "in", "im", "an", "am", "auf", "für", "mit", "von", "zu", "zum", "zur"
+        ]).has(lastWord);
+
+        if (canEndNaturally) {
+          // Mit wachsender Satzlänge (6..12+ Wörter) steigt die Gravitation für "." stark an
+          const periodGravity = sentenceLen < 6
+            ? 95
+            : Math.pow(sentenceLen - 4, 2.35) * 85;
+
+          candidates.set("punct:.", {
+            word: ".",
+            score: periodGravity,
+            isPunctuation: true
+          });
+
+          if (sentenceLen >= 6 && sentenceLen <= 14) {
+            const clauseGravity = (sentenceLen - 5) * 48;
+            if (!currentSentenceWords.includes("weil")) {
+              candidates.set("clause:weil", { word: ", weil", score: clauseGravity, isPunctuation: true });
+            }
+            if (!currentSentenceWords.includes("dass")) {
+              candidates.set("clause:dass", { word: ", dass", score: clauseGravity * 0.9, isPunctuation: true });
+            }
+          }
+        }
+
+        const sorted = Array.from(candidates.entries())
+          .map(([k, v]) => ({ rawKey: k, ...v }))
+          .filter(x => x.score > 0.5)
           .sort((a, b) => b.score - a.score)
           .slice(0, limit);
 
         const totalScore = sorted.reduce((acc, x) => acc + x.score, 0) || 1;
 
         return sorted.map(item => {
-          const subContext = [...cleanContext, item.word.toLowerCase()];
-          const children = this._predictLevel2(subContext, 2, item.word.toLowerCase());
+          const nextSentenceContext = item.word === "."
+            ? []
+            : [...currentSentenceWords, item.word.replace(/^,\s*/, '').toLowerCase()];
+
+          const children = item.word === "."
+            ? Array.from(this.sentenceStarters.values()).slice(0, 2).map(s => ({ word: s.display, score: s.count }))
+            : this._predictLevel2(nextSentenceContext, nextSentenceContext, 2);
+
           return {
-            key: `s1:${item.word.toLowerCase()}`,
+            key: `s1:${item.rawKey}`,
             word: item.word,
             score: item.score,
+            isPunctuation: Boolean(item.isPunctuation),
             probability: Math.max(1, Math.round((item.score / totalScore) * 100)),
             children
           };
         });
       }
 
-      _predictLevel2(contextLower, count, excludeWord) {
+      _predictLevel2(contextLower, sentenceHistory, count) {
+        if (contextLower.length === 0) return [];
         const sub = new Map();
+
         if (contextLower.length >= 2) {
           const triKey = `${contextLower[contextLower.length - 2]} ${contextLower[contextLower.length - 1]}`;
           const triMatches = this.trigrams.get(triKey);
           if (triMatches) {
             for (const [k, val] of triMatches.entries()) {
-              if (k !== excludeWord) sub.set(k, { word: val.display, score: val.count * 25 });
+              const mult = this._computeRepetitionMultiplier(k, sentenceHistory, []);
+              sub.set(k, { word: val.display, score: val.count * 30 * mult });
             }
           }
         }
+
         if (contextLower.length >= 1) {
           const biKey = contextLower[contextLower.length - 1];
           const biMatches = this.bigrams.get(biKey);
           if (biMatches) {
             for (const [k, val] of biMatches.entries()) {
-              if (k !== excludeWord) {
-                const prev = sub.get(k);
-                sub.set(k, { word: val.display, score: (prev ? prev.score : 0) + val.count * 10 });
-              }
+              const mult = this._computeRepetitionMultiplier(k, sentenceHistory, []);
+              const prev = sub.get(k);
+              sub.set(k, {
+                word: val.display,
+                score: (prev ? prev.score : 0) + val.count * 10 * mult
+              });
             }
           }
         }
-        if (sub.size < count) {
-          const defaults = ["zu", "und", "sein", "machen", "finden", "leben", "gut"];
-          for (const d of defaults) {
-            if (d !== excludeWord && !sub.has(d)) {
-              sub.set(d, { word: d, score: 15 });
-            }
-            if (sub.size >= count) break;
-          }
-        }
+
         return Array.from(sub.values())
+          .filter(x => x.score > 1)
           .sort((a, b) => b.score - a.score)
           .slice(0, count);
       }
@@ -652,11 +901,12 @@
     function updateCorpusSubtitle() {
       const el = document.getElementById('corpusStatsSubtitle');
       if (el) {
-        el.textContent = `${engine.totalUniqueWords.toLocaleString('de-DE')} deutsche Wörter aktiv im Modell`;
+        el.textContent = `${engine.totalUniqueWords.toLocaleString('de-DE')} deutsche Wörter & Trigramme aktiv`;
       }
     }
 
     async function loadExternalGermanCorpus() {
+      const statusDot = document.getElementById('corpusStatusDot');
       const sources = [
         'https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/de/de_50k.txt',
         'https://cdn.jsdelivr.net/gh/hermitdave/FrequencyWords@master/content/2018/de/de_50k.txt'
@@ -674,7 +924,7 @@
           const lines = text.split('\n');
 
           let index = 0;
-          const CHUNK_SIZE = 4000;
+          const CHUNK_SIZE = 4500;
           const MAX_LINES = 35000;
 
           await new Promise(resolve => {
@@ -700,11 +950,14 @@
             requestAnimationFrame(processChunk);
           });
 
+          if (statusDot) {
+            statusDot.title = `Erweiterter Korpus geladen (${engine.totalUniqueWords.toLocaleString('de-DE')} Wörter)`;
+          }
           updateCorpusSubtitle();
           renderTree();
           return;
         } catch (err) {
-          // Nächste Quelle versuchen
+          // Stiller Fallback auf eingebauten Korpus
         }
       }
     }
@@ -712,7 +965,8 @@
     // --- PERSISTENTER KEYED-ANIMATIONS-RENDERER FÜR DAS WURZELDIAGRAMM ---
     const state = {
       currentPredictions: [],
-      isSentenceMode: false
+      isSentenceMode: false,
+      lastLearnedSentenceCount: 0
     };
 
     const userInput = document.getElementById('userInput');
@@ -724,12 +978,10 @@
     const treeNodesLayer = document.getElementById('treeNodesLayer');
     const emptyState = document.getElementById('emptyState');
 
-    // Maps für persistente DOM-Knoten und SVG-Pfade (ermöglicht flüssiges Gleiten & Morphing)
-    const activeNodesMap = new Map();    // key -> { el, labelEl, badgeEl, x, y, removingTimer }
-    const activeBranchesMap = new Map(); // key -> { pathEl, x1, y1, x2, y2, animFrame }
+    const activeNodesMap = new Map();
+    const activeBranchesMap = new Map();
     let rootNodeRecord = null;
 
-    // Offscreen-Canvas zur exakten Textbreiten-Messung (verhindert Überlappungen)
     const measureCanvas = document.createElement('canvas');
     const measureCtx = measureCanvas.getContext('2d');
 
@@ -753,10 +1005,7 @@
       return `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
     }
 
-    /**
-     * Interpoliert SVG-Bézier-Äste sanft zwischen altem und neuem Zustand (60fps Morphing)
-     */
-    function animateBranchTo(branchKey, targetX1, targetY1, targetX2, targetY2, strokeWidth, targetOpacity, isPrimary, isNew, delayMs = 0) {
+    function animateBranchTo(branchKey, targetX1, targetY1, targetX2, targetY2, strokeWidth, targetOpacity, isPrimary, delayMs = 0) {
       let rec = activeBranchesMap.get(branchKey);
 
       if (!rec) {
@@ -765,7 +1014,6 @@
         pathEl.style.strokeWidth = `${strokeWidth}px`;
         pathEl.style.opacity = '0';
 
-        // Startet eingezogen am Wurzelpunkt (x1, y1) und wächst organisch zum Zielpunkt
         const initialD = buildCubicPathD(targetX1, targetY1, targetX1 + 2, targetY1);
         pathEl.setAttribute('d', initialD);
         treeSvg.appendChild(pathEl);
@@ -784,9 +1032,7 @@
         rec.pathEl.style.strokeWidth = `${strokeWidth}px`;
       }
 
-      if (rec.animFrame) {
-        cancelAnimationFrame(rec.animFrame);
-      }
+      if (rec.animFrame) cancelAnimationFrame(rec.animFrame);
 
       const startX1 = rec.x1;
       const startY1 = rec.y1;
@@ -801,7 +1047,6 @@
           return;
         }
         const rawT = Math.min(1, (now - startTime) / duration);
-        // Cubic Ease-Out für geschmeidige Federbewegung
         const ease = 1 - Math.pow(1 - rawT, 3);
 
         rec.x1 = startX1 + (targetX1 - startX1) * ease;
@@ -862,9 +1107,6 @@
       rootNodeRecord.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(1)`;
     }
 
-    /**
-     * Erzeugt oder aktualisiert einen persistenten Wort-Knoten mit weicher Positionstransition
-     */
     function upsertCandidateNode({
       nodeKey,
       branchKeys,
@@ -897,7 +1139,6 @@
         badgeSpan.className = 'text-[10px] font-medium px-1.5 py-0.2 rounded-full shrink-0 transition-colors';
         btn.appendChild(badgeSpan);
 
-        // Startposition am Ursprung (Root-Knoten) für organisches Herauswachsen
         btn.style.transform = `translate3d(${originX}px, ${originY}px, 0) translate(-50%, -50%) scale(0.55)`;
         btn.style.opacity = '0';
 
@@ -935,7 +1176,6 @@
         activeNodesMap.set(nodeKey, rec);
       }
 
-      // Falls der Knoten gerade am Ausblenden war, wieder reaktivieren
       if (rec.removingTimer) {
         clearTimeout(rec.removingTimer);
         rec.removingTimer = null;
@@ -949,7 +1189,7 @@
       rec.el.classList.toggle('is-primary', isPrimary);
       rec.el.style.zIndex = isPrimary ? '35' : '25';
       rec.el.style.fontSize = `${fontSize}px`;
-      rec.el.style.maxWidth = `${Math.max(76, maxWidth)}px`;
+      rec.el.style.maxWidth = `${Math.max(64, maxWidth)}px`;
       rec.el.style.padding = isPrimary
         ? '8px 18px'
         : `${Math.max(4.5, fontSize * 0.36)}px ${Math.max(10, fontSize * 0.82)}px`;
@@ -968,7 +1208,6 @@
         rec.badgeSpan.style.display = 'none';
       }
 
-      // Zielposition setzen (bei neuen Knoten nach einem Frame für CSS-Transition)
       const applyTargetTransform = () => {
         rec.el.style.transitionDelay = `${delayMs}ms`;
         rec.el.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%) scale(1)`;
@@ -1026,13 +1265,14 @@
         predictions = engine.predictNextWords([], 11);
         isSentenceMode = true;
       } else if (endsWithSpace) {
-        rootLabel = words.slice(-2).join(' ');
+        const lastToken = words[words.length - 1];
+        rootLabel = /[.!?]$/.test(lastToken) ? 'Neuer Satz' : words.slice(-2).join(' ');
         predictions = engine.predictNextWords(words, 11);
         isSentenceMode = true;
       } else {
         const activeFragment = words[words.length - 1];
         rootLabel = activeFragment;
-        predictions = engine.predictCompletions(activeFragment, 15);
+        predictions = engine.predictCompletions(activeFragment, words.slice(0, -1), 15);
         isSentenceMode = false;
       }
 
@@ -1044,7 +1284,6 @@
         updateGhostText(raw, '');
         document.getElementById('acceptTopLabel').textContent = '—';
 
-        // Alle aktiven Knoten & Äste sanft ausblenden
         for (const key of Array.from(activeNodesMap.keys())) {
           removeNodeSmoothly(key, width * 0.2, height * 0.5);
         }
@@ -1058,7 +1297,7 @@
       const topItem = predictions[0];
       document.getElementById('acceptTopLabel').textContent = topItem.word;
 
-      // Ghost-Text im schwebenden Dock aktualisieren
+      // Ghost-Text im schwebenden Dock aktualisieren (Satzzeichen ohne Leerzeichen davor)
       if (!isSentenceMode && !endsWithSpace && words.length > 0) {
         const lastFrag = words[words.length - 1];
         if (topItem.word.toLowerCase().startsWith(lastFrag.toLowerCase())) {
@@ -1067,7 +1306,8 @@
           updateGhostText(raw, '');
         }
       } else {
-        const prefixSpace = endsWithSpace || raw.length === 0 ? '' : ' ';
+        const isLeadingPunct = /^[.,!?;:]/.test(topItem.word);
+        const prefixSpace = (endsWithSpace || raw.length === 0 || isLeadingPunct) ? '' : ' ';
         updateGhostText(raw, prefixSpace + topItem.word);
       }
 
@@ -1076,7 +1316,7 @@
       const isShort = height < 310;
 
       const rootFontSize = isCompact ? 13 : 14.5;
-      const maxRootWidth = Math.min(isCompact ? 115 : 170, width * 0.27);
+      const maxRootWidth = Math.min(isCompact ? 115 : 175, width * 0.27);
       const rootDim = estimatePillDimensions(rootLabel, rootFontSize, true, false);
       const actualRootW = Math.min(maxRootWidth, rootDim.width);
 
@@ -1241,7 +1481,6 @@
           strokeW,
           node.opacity,
           node.isPrimary,
-          isNewNode,
           staggerDelay
         );
 
@@ -1303,7 +1542,6 @@
                 1.25,
                 subOpacity,
                 false,
-                isNewSub,
                 subDelay
               );
 
@@ -1347,17 +1585,31 @@
       ghostSuggestion.textContent = suggestion;
     }
 
+    /**
+     * Übernimmt ein ausgewähltes Wort oder Satzzeichen sauber in das Eingabefeld
+     */
     function applySelection(selectedText, wasSentenceMode) {
-      const raw = userInput.value;
-      const endsWithSpace = /\s$/.test(raw);
+      let raw = userInput.value;
+      const isLeadingPunct = /^[.,!?;:]/.test(selectedText);
 
-      if (wasSentenceMode) {
+      if (isLeadingPunct) {
+        // Satzzeichen wie "." oder ", weil" ohne führendes Leerzeichen direkt ans vorherige Wort hängen
+        raw = raw.replace(/\s+$/, '');
+        userInput.value = raw + selectedText + ' ';
+      } else if (wasSentenceMode) {
+        const endsWithSpace = /\s$/.test(raw);
         const prefix = raw.length === 0 || endsWithSpace ? raw : raw + ' ';
         userInput.value = prefix + selectedText + ' ';
       } else {
         const match = raw.match(/^(.*?)([^\s]*)$/);
         const before = match ? match[1] : '';
         userInput.value = before + selectedText + ' ';
+      }
+
+      // Live-Training sobald der Nutzer einen vollständigen Satz beendet
+      if (/[.!?]\s*$/.test(userInput.value)) {
+        engine.learnText(userInput.value, 14);
+        updateCorpusSubtitle();
       }
 
       userInput.focus();
@@ -1383,6 +1635,14 @@
     window.addEventListener('resize', syncVisualViewportHeight);
 
     userInput.addEventListener('input', () => {
+      // Live-Lernen bei selbst getipptem Satzende
+      const val = userInput.value;
+      const completedSentences = (val.match(/[.!?]+/g) || []).length;
+      if (completedSentences > state.lastLearnedSentenceCount) {
+        engine.learnText(val, 16);
+        updateCorpusSubtitle();
+      }
+      state.lastLearnedSentenceCount = completedSentences;
       renderTree();
     });
 
@@ -1401,11 +1661,15 @@
       }
     });
 
-    clearInputBtn.addEventListener('click', () => {
+    const resetInput = () => {
       userInput.value = '';
+      state.lastLearnedSentenceCount = 0;
       userInput.focus();
       renderTree();
-    });
+    };
+
+    clearInputBtn.addEventListener('click', resetInput);
+    document.getElementById('headerClearBtn').addEventListener('click', resetInput);
 
     // Korpus-Training Modal
     const trainModal = document.getElementById('trainModal');
@@ -1419,15 +1683,19 @@
 
     const closeTrainModal = () => trainModal.classList.add('hidden');
     document.getElementById('closeTrainModalBtn').addEventListener('click', closeTrainModal);
+    trainModal.addEventListener('click', (e) => {
+      if (e.target === trainModal) closeTrainModal();
+    });
+
     document.getElementById('applyTrainBtn').addEventListener('click', () => {
       const text = document.getElementById('customCorpusInput').value;
       const count = engine.learnText(text, 30);
       if (count > 0) {
-        trainFeedback.textContent = `${count} Wörter gelernt`;
+        trainFeedback.textContent = `${count} Wörter & Satzfolgen gelernt`;
         updateCorpusSubtitle();
         renderTree();
       } else {
-        trainFeedback.textContent = 'Bitte Text eingeben';
+        trainFeedback.textContent = 'Bitte zuerst einen Text eingeben';
       }
     });
 
