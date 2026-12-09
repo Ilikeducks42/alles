@@ -23,7 +23,7 @@
 *Nodes verbinden und Algorithmen bauen.*
 
 ##  Word Crypt
-<https://ilikeducks42.github.io/alles/wort-crypt.html>
+<https://ilikeducks42.github.io/alles/word-crypt.html>
 
 *Verschlüssle Text und bilder mit einem Keywort als Schlüssel.*
 
