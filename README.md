@@ -77,3 +77,8 @@
 
 *Converts your Screen to Live Ascii symbols.*
 
+## Lexiroot
+<https://ilikeducks42.github.io/alles/Lexiroot.html>
+
+*Predicts the Word while you are typing.*
+
